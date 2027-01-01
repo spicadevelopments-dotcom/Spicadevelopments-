@@ -76,8 +76,14 @@ begin
     or v_payment not in ('cash_on_delivery', 'mtn_momo', 'airtel_money', 'pay_on_pickup') then
     raise exception using errcode = '22023', message = 'Choose a valid fulfilment and payment method.';
   end if;
-  if v_fulfillment = 'delivery' and v_address is null then
-    raise exception using errcode = '22023', message = 'A delivery address is required.';
+  if v_fulfillment = 'delivery' and (v_address is null or length(v_address) > 500) then
+    raise exception using errcode = '22023', message = 'A valid delivery address is required.';
+  end if;
+  if v_payment = 'pay_on_pickup' and v_fulfillment <> 'pickup' then
+    raise exception using errcode = '22023', message = 'Pay on pickup is available only for shop pickup.';
+  end if;
+  if v_payment = 'cash_on_delivery' and v_fulfillment <> 'delivery' then
+    raise exception using errcode = '22023', message = 'Cash on delivery is available only for delivery orders.';
   end if;
   if p_user_id is null and (p_guest_token_hash is null or length(p_guest_token_hash) <> 64) then
     raise exception using errcode = '22023', message = 'Guest order access could not be created.';
