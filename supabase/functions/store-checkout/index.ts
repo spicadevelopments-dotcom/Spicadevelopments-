@@ -1,8 +1,18 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-if (!supabaseUrl || !serviceRoleKey) throw new Error('Missing server Supabase configuration.');
+const secretKeysRaw = Deno.env.get('SUPABASE_SECRET_KEYS');
+const publishableKeysRaw = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
+const secretKeys = secretKeysRaw ? JSON.parse(secretKeysRaw) as Record<string, string> : {};
+const publishableKeys = publishableKeysRaw ? JSON.parse(publishableKeysRaw) as Record<string, string> : {};
+const serviceRoleKey = secretKeys.default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const allowedApiKeys = new Set([
+  ...Object.values(publishableKeys),
+  Deno.env.get('SUPABASE_ANON_KEY') || '',
+].filter(Boolean));
+if (!supabaseUrl || !serviceRoleKey || allowedApiKeys.size === 0) {
+  throw new Error('Missing server Supabase configuration.');
+}
 
 const admin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -48,6 +58,8 @@ async function hashToken(token: string): Promise<string> {
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return response(405, { error: 'Method not allowed.' });
+  const apiKey = request.headers.get('apikey');
+  if (!apiKey || !allowedApiKeys.has(apiKey)) return response(401, { error: 'A valid public application key is required.' });
 
   let rawBody: string;
   try {
