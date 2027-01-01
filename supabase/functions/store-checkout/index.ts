@@ -119,7 +119,7 @@ Deno.serve(async (request: Request) => {
   let userId: string | null = null;
   const authorization = request.headers.get('authorization');
   if (authorization) {
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
     const bearer = match[1];
     if (!bearer.startsWith('sb_publishable_')) {
