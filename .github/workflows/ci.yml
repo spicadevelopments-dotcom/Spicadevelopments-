@@ -26,7 +26,23 @@ jobs:
       - name: Validate PWA assets
         run: |
           node --check public/sw.js
-          node --input-type=commonjs -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8')); if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) throw new Error('PWA manifest must declare install icons'); for (const icon of manifest.icons) { const path = 'public' + icon.src; if (!fs.existsSync(path)) throw new Error('Missing PWA icon: ' + path); if (!fs.readFileSync(path, 'utf8').includes('<svg')) throw new Error('PWA icon is not a valid SVG: ' + path); }"
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
+          const expected = new Set(['192x192', '512x512']);
+          if (!Array.isArray(manifest.icons)) throw new Error('PWA manifest icons must be an array');
+          for (const icon of manifest.icons) {
+            if (typeof icon.src !== 'string' || !icon.src.startsWith('/icons/')) throw new Error('PWA icon path must be a local /icons/ path');
+            const file = 'public' + icon.src;
+            if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
+            const svg = fs.readFileSync(file, 'utf8');
+            if (!/<svg\\b/.test(svg)) throw new Error('PWA icon is not valid SVG: ' + file);
+            if (!icon.sizes || !expected.has(icon.sizes)) throw new Error('Unexpected PWA icon size: ' + icon.sizes);
+            if (icon.type !== 'image/svg+xml') throw new Error('PWA icon MIME type must be image/svg+xml');
+            expected.delete(icon.sizes);
+          }
+          if (expected.size) throw new Error('Missing required PWA icon sizes: ' + [...expected].join(', '));
+          NODE
       - name: Run tests
         run: npm test
       - name: Lint
