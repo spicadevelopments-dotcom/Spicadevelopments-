@@ -3,10 +3,13 @@
   "name": "Super Love Beauty Services",
   "short_name": "Super Love Beauty",
   "description": "Your number one beauty spot.",
+  "lang": "en-UG",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fffdfb",
   "theme_color": "#6f1737",
+  "categories": ["shopping", "beauty"],
+  "prefer_related_applications": false,
   "icons": []
 }

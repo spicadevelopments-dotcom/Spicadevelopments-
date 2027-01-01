@@ -8,17 +8,17 @@ A mobile-first beauty storefront for **Super Love Beauty Services**.
 - Business name: Super Love Beauty Services
 - Currency: UGX
 - Fulfilment: delivery and shop pickup
-- Payment methods planned: MTN Mobile Money, Airtel Money and cash on delivery
-- Checkout: guest checkout with optional customer accounts
-- Administration: one main administrator
-- Promotions planned: discounts
+- Payment methods: MTN Mobile Money, Airtel Money, cash on delivery and pay on pickup
+- Checkout: guest checkout with optional authenticated customer sessions
+- Administration: owner-only access through Supabase Auth
+- Promotions: percentage and fixed-amount discount codes
 - Business location: Kisenyi Tax Park, opposite Gwanda Mall
 - Business phone: 0741 400 500
-- Initial owner sign-in email: spicadevelopments@gmail.com (not yet provisioned in Supabase Auth)
+- Intended initial owner sign-in email: spicadevelopments@gmail.com (Auth account and admin claim still require secure provisioning)
 
 ## Technology
 
-React, TypeScript, Vite, Supabase, Vitest and ESLint. A web app manifest is present; service-worker registration and final install icons are not yet configured.
+React 18, TypeScript, Vite, Supabase, Vitest and ESLint. A web app manifest is present. Service-worker registration and final install icons based on the supplied business logo are still outstanding.
 
 ## Local development
 
@@ -38,24 +38,32 @@ npm run build
 
 Without Supabase configuration, the development build uses clearly illustrative demo products. A production build without Supabase configuration does not show demo inventory.
 
-## Current implementation status
+## Implemented
 
 - Responsive storefront, search, category filtering, shopping bag quantity controls and an in-memory wishlist.
-- Reads active product records from Supabase when the public URL and publishable key are configured.
-- Owner-only product, category and order administration is implemented; owner account provisioning remains a separate secure setup step.
-- Admins can update fulfilment and payment status. Payment can be marked paid only through an explicit owner confirmation, and cancelling an order restores reserved stock transactionally.
-- Checkout source includes server-side price/stock/discount validation, atomic order creation, guest order access codes, order tracking and per-phone rate limiting.
-- Supabase schema and Row Level Security policies exist for profiles, categories, products, discounts, orders and order items.
-- Product image storage is public-read and restricted to admin writes.
-- Anonymous database permissions are limited to public catalogue reads; anonymous access to profiles and orders is denied.
+- Live active-product catalogue from Supabase.
+- Owner-only product and category management, including product image uploads.
+- Owner order dashboard with status updates and explicit payment verification.
+- Owner discount management for percentage and fixed UGX discounts, minimum order values, optional start/end times and usage limits.
+- Server-side checkout validation and authoritative price/stock/discount calculations.
+- Atomic order creation and stock deduction, guest order access codes, private order tracking and per-phone checkout rate limiting.
+- Cancellation restores reserved inventory; cancelled orders cannot be reopened.
+- Supabase Row Level Security policies protect customer and administrative data.
+- Product image storage is public-read and restricted to owner writes.
+- Mobile Money payments are never automatically marked as paid; the owner must verify receipt.
 
-## Not ready for real orders
+## Pre-launch requirements
 
-- Checkout remains a placeholder; there is no order submission endpoint or guest-order ownership mechanism.
-- No payment gateway is connected. Mobile Money receipts must never be treated as paid until the owner verifies them.
-- Admin sign-in, owner account provisioning, product management UI and order management UI are not implemented.
-- The Supabase project has no active product records yet.
-- PWA service-worker registration, app icons based on the supplied business logo and installability verification remain outstanding.
-- No hosting provider or production environment variables have been configured.
+The code and database are implemented, but the live store is not yet ready to accept public orders. Complete and verify these items first:
 
-Do not advertise the storefront as accepting orders until checkout, inventory validation, admin access, payment verification and end-to-end tests have been completed.
+1. Provision the owner Auth account for spicadevelopments@gmail.com and assign the admin claim using a trusted server-side process. Never share the password or service-role key.
+2. Add real categories, product names, prices, stock quantities and product images.
+3. Add the original business logo and generate final PWA icons; register and test the service worker and installation on Android and iOS.
+4. Configure free production hosting and set only the public Supabase URL and publishable key in the frontend.
+5. Run live HTTP acceptance tests for guest checkout, discount limits, stock contention, guest tracking, admin login, order updates and cancellation.
+6. Track the complete database migration history in the repository. The currently tracked migration files do not yet represent the full remote schema history.
+7. Add a committed npm lockfile and configure branch protection so required CI checks cannot be bypassed.
+
+No payment gateway is connected. The website records customer-selected payment methods only; customers pay separately and the owner verifies receipt.
+
+Do not advertise the storefront as accepting orders until the owner account, catalogue, production hosting, PWA assets and end-to-end acceptance tests are complete.

@@ -12,6 +12,20 @@ type ProductRow = {
 type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
 type PaymentStatus = 'unverified' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
 type OrderItemRow = { id: string; product_name: string; quantity: number; unit_price_ugx: number; line_total_ugx: number };
+type DiscountRow = {
+  id: string; code: string; description: string; discount_type: 'percentage' | 'fixed';
+  discount_value: number; minimum_order_ugx: number; starts_at: string | null;
+  ends_at: string | null; usage_limit: number | null; times_used: number; is_active: boolean;
+};
+type DiscountDraft = {
+  code: string; description: string; discount_type: 'percentage' | 'fixed';
+  discount_value: string; minimum_order_ugx: string; starts_at: string;
+  ends_at: string; usage_limit: string; is_active: boolean;
+};
+const emptyDiscount: DiscountDraft = {
+  code: '', description: '', discount_type: 'percentage', discount_value: '',
+  minimum_order_ugx: '0', starts_at: '', ends_at: '', usage_limit: '', is_active: true,
+};
 type OrderRow = {
   id: string; customer_name: string; customer_phone: string; customer_email: string | null;
   fulfillment_method: 'delivery' | 'pickup'; delivery_address_text: string | null;
@@ -42,6 +56,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [discountDraft, setDiscountDraft] = useState<DiscountDraft>(emptyDiscount);
+  const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,19 +67,26 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     setBusy(true);
     setError('');
-    const [categoryResult, productResult, orderResult] = await Promise.all([
-      supabase.from('categories').select('id,name,slug').order('sort_order'),
-      supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
-      supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
-    ]);
-    if (categoryResult.error || productResult.error || orderResult.error) {
-      setError('Unable to load store data. Check the administrator permissions and try again.');
-    } else {
-      setCategories((categoryResult.data ?? []) as Category[]);
-      setProducts((productResult.data ?? []) as ProductRow[]);
-      setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
+    try {
+      const [categoryResult, productResult, orderResult, discountResult] = await Promise.all([
+        supabase.from('categories').select('id,name,slug').order('sort_order'),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+        supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
+        supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
+      ]);
+      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error) {
+        setError('Unable to load store data. Check the administrator permissions and try again.');
+      } else {
+        setCategories((categoryResult.data ?? []) as Category[]);
+        setProducts((productResult.data ?? []) as ProductRow[]);
+        setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
+        setDiscounts((discountResult.data ?? []) as DiscountRow[]);
+      }
+    } catch {
+      setError('A connection problem prevented store data from loading. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }, []);
 
   useEffect(() => {
@@ -188,6 +212,78 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }
 
+
+  function editDiscount(discount: DiscountRow) {
+    const toLocalInput = (value: string | null) => { if (!value) return ''; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+    setEditingDiscountId(discount.id);
+    setDiscountDraft({
+      code: discount.code, description: discount.description, discount_type: discount.discount_type,
+      discount_value: String(discount.discount_value), minimum_order_ugx: String(discount.minimum_order_ugx),
+      starts_at: toLocalInput(discount.starts_at), ends_at: toLocalInput(discount.ends_at),
+      usage_limit: discount.usage_limit === null ? '' : String(discount.usage_limit), is_active: discount.is_active,
+    });
+    setError('');
+  }
+
+  async function saveDiscount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    const code = discountDraft.code.trim().toUpperCase();
+    const value = Number(discountDraft.discount_value);
+    const minimum = Number(discountDraft.minimum_order_ugx);
+    const limit = discountDraft.usage_limit.trim() ? Number(discountDraft.usage_limit) : null;
+    const startsAt = discountDraft.starts_at ? new Date(discountDraft.starts_at) : null;
+    const endsAt = discountDraft.ends_at ? new Date(discountDraft.ends_at) : null;
+    if (!/^[A-Z0-9_-]{3,64}$/.test(code) || !discountDraft.description.trim()
+      || !Number.isSafeInteger(value) || value < 1
+      || (discountDraft.discount_type === 'percentage' && value > 100)
+      || !Number.isSafeInteger(minimum) || minimum < 0
+      || (limit !== null && (!Number.isSafeInteger(limit) || limit < 1))
+      || (startsAt && Number.isNaN(startsAt.getTime()))
+      || (endsAt && Number.isNaN(endsAt.getTime()))
+      || (startsAt && endsAt && endsAt <= startsAt)) {
+      setError('Check the discount code, description, whole-number values and date range. Percentage discounts must be between 1 and 100.');
+      return;
+    }
+    setBusy(true); setError('');
+    try {
+      const values = {
+        code, description: discountDraft.description.trim(), discount_type: discountDraft.discount_type,
+        discount_value: value, minimum_order_ugx: minimum,
+        starts_at: startsAt?.toISOString() ?? null, ends_at: endsAt?.toISOString() ?? null,
+        usage_limit: limit, is_active: discountDraft.is_active,
+      };
+      const result = editingDiscountId
+        ? await supabase.from('discounts').update(values).eq('id', editingDiscountId)
+        : await supabase.from('discounts').insert(values);
+      if (result.error) {
+        setError('Could not save this discount. Check whether the code already exists or its usage limit is valid.');
+        return;
+      }
+      setDiscountDraft(emptyDiscount); setEditingDiscountId(null);
+      setNotice(editingDiscountId ? 'Discount updated.' : 'Discount created.');
+      await loadData();
+    } catch {
+      setError('A connection problem prevented the discount from being saved. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleDiscount(discount: DiscountRow) {
+    if (!supabase) return;
+    setBusy(true); setError('');
+    try {
+      const { error: updateError } = await supabase.from('discounts').update({ is_active: !discount.is_active }).eq('id', discount.id);
+      if (updateError) setError('Could not update this discount. Please refresh and try again.');
+      else { setNotice(discount.is_active ? 'Discount deactivated.' : 'Discount activated.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the discount from being updated.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function updateOrderStatus(order: OrderRow, status: OrderStatus) {
     if (!supabase) return;
     if (status === 'cancelled' && !window.confirm('Cancel this order? Its reserved stock will be returned to inventory.')) return;
@@ -247,6 +343,34 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             {products.length === 0 && !busy && <p className="admin-muted">No products yet. Add a category and your first product to begin.</p>}</div>
           </section>
         </div>
+
+        <section className="admin-card admin-discounts-card">
+          <div className="admin-orders-heading"><div><h3>{editingDiscountId ? 'Edit discount' : 'Discounts'} <span>({discounts.length})</span></h3><p>Discounts are checked and applied transactionally at checkout.</p></div></div>
+          <form className="admin-form admin-discount-form" onSubmit={saveDiscount}>
+            <div className="admin-form-row">
+              <label>Discount code<input required maxLength={64} value={discountDraft.code} onChange={(event) => setDiscountDraft({...discountDraft, code: event.target.value.toUpperCase()})} placeholder="E.G. LOVE10"/></label>
+              <label>Discount type<select value={discountDraft.discount_type} onChange={(event) => setDiscountDraft({...discountDraft, discount_type: event.target.value as 'percentage' | 'fixed'})}><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (UGX)</option></select></label>
+            </div>
+            <label>Description<input required maxLength={200} value={discountDraft.description} onChange={(event) => setDiscountDraft({...discountDraft, description: event.target.value})}/></label>
+            <div className="admin-form-row">
+              <label>{discountDraft.discount_type === 'percentage' ? 'Discount (%)' : 'Discount (UGX)'}<input type="number" min="1" max={discountDraft.discount_type === 'percentage' ? '100' : undefined} step="1" required value={discountDraft.discount_value} onChange={(event) => setDiscountDraft({...discountDraft, discount_value: event.target.value})}/></label>
+              <label>Minimum order (UGX)<input type="number" min="0" step="1" required value={discountDraft.minimum_order_ugx} onChange={(event) => setDiscountDraft({...discountDraft, minimum_order_ugx: event.target.value})}/></label>
+            </div>
+            <div className="admin-form-row">
+              <label>Starts (optional)<input type="datetime-local" value={discountDraft.starts_at} onChange={(event) => setDiscountDraft({...discountDraft, starts_at: event.target.value})}/></label>
+              <label>Ends (optional)<input type="datetime-local" value={discountDraft.ends_at} onChange={(event) => setDiscountDraft({...discountDraft, ends_at: event.target.value})}/></label>
+            </div>
+            <label>Maximum uses (blank = unlimited)<input type="number" min="1" step="1" value={discountDraft.usage_limit} onChange={(event) => setDiscountDraft({...discountDraft, usage_limit: event.target.value})}/></label>
+            <label className="admin-check"><input type="checkbox" checked={discountDraft.is_active} onChange={(event) => setDiscountDraft({...discountDraft, is_active: event.target.checked})}/> Active at checkout</label>
+            <div className="admin-actions"><button className="primary-button" type="submit" disabled={busy}><Save size={15}/>{editingDiscountId ? 'Save discount' : 'Create discount'}</button>{editingDiscountId && <button type="button" className="admin-secondary" onClick={() => {setEditingDiscountId(null);setDiscountDraft(emptyDiscount);}}>Cancel edit</button>}</div>
+          </form>
+          <div className="admin-discount-list">{discounts.map((discount) => <article className="admin-discount" key={discount.id}>
+            <div className="admin-discount-copy"><strong>{discount.code}</strong><span>{discount.discount_type === 'percentage' ? `${discount.discount_value}% off` : `${formatUGX(discount.discount_value)} off`} · Minimum {formatUGX(discount.minimum_order_ugx)}</span><small>{discount.times_used} used{discount.usage_limit === null ? ' · Unlimited uses' : ` / ${discount.usage_limit} uses`} · {discount.is_active ? 'Active' : 'Inactive'}</small></div>
+            <button className="admin-secondary" type="button" disabled={busy} onClick={() => editDiscount(discount)}>Edit</button>
+            <button className="admin-secondary" type="button" disabled={busy} onClick={() => void toggleDiscount(discount)}>{discount.is_active ? 'Deactivate' : 'Activate'}</button>
+          </article>)}
+          {discounts.length === 0 && <p className="admin-muted">No discounts yet. Create a code to offer customers a promotion.</p>}</div>
+        </section>
         <section className="admin-card admin-orders-card">
           <div className="admin-orders-heading"><div><h3>Customer orders <span>({orders.length})</span></h3><p>Latest 100 orders. Verify payment only after confirming receipt.</p></div></div>
           {orders.length === 0 ? <p className="admin-muted">No customer orders have been placed yet.</p> : <div className="admin-order-list">
