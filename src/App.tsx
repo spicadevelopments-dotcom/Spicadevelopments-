@@ -65,7 +65,7 @@ export default function App() {
       <div className="announcement">A little more love in every beauty routine <span>✦</span></div>
       <header className="site-header">
         <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-        <a className="wordmark" href="#home"><span className="wordmark-script">Super Love</span><span className="wordmark-subtitle">BEAUTY SERVICES</span></a>
+        <a className="wordmark" href="#home" aria-label="Super Love Beauty Services home"><img src="/icons/super-love-logo.svg" alt="Super Love Beauty Services — Your number one beauty spot" /></a>
         <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
           <a href="#home" onClick={() => setMenuOpen(false)}>Home</a><a href="#shop" onClick={() => setMenuOpen(false)}>Shop</a><a href="#about" onClick={() => setMenuOpen(false)}>Our story</a><a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
         </nav>
