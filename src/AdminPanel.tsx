@@ -48,6 +48,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       }
       setSignedIn(true);
       setChecking(false);
+      await loadData();
     }
     void checkSession();
     return () => { active = false; };
@@ -69,10 +70,6 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }, []);
 
-  useEffect(() => {
-    if (signedIn) void loadData();
-  }, [signedIn, loadData]);
-
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) { setError('Supabase is not configured.'); return; }
@@ -87,6 +84,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     } else {
       setSignedIn(true);
       setNotice('Owner access verified.');
+      await loadData();
     }
     setBusy(false);
   }
