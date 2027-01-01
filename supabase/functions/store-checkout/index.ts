@@ -23,6 +23,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+async function rateLimitKey(phone: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(serviceRoleKey),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(phone.replace(/[^0-9+]/g, '')));
+  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -128,6 +140,13 @@ Deno.serve(async (request: Request) => {
       }
     }
   }
+
+  const rateKey = await rateLimitKey(phone);
+  const { data: withinLimit, error: limitError } = await admin.schema('public').rpc('consume_checkout_rate_limit', {
+    p_key_hash: rateKey,
+  });
+  if (limitError) return response(503, { error: 'Checkout is temporarily unavailable. Please try again shortly.' });
+  if (!withinLimit) return response(429, { error: 'Too many order attempts for this phone number. Please wait 15 minutes and try again.' });
 
   const guestToken = userId ? null : randomToken();
   const tokenHash = guestToken ? await hashToken(guestToken) : null;
