@@ -248,3 +248,42 @@ revoke all on function public.create_store_order(jsonb, jsonb, text, uuid, text)
 revoke all on function public.get_guest_order(uuid, text) from public, anon, authenticated;
 grant execute on function public.create_store_order(jsonb, jsonb, text, uuid, text) to service_role;
 grant execute on function public.get_guest_order(uuid, text) to service_role;
+
+-- A per-phone rolling limit makes unauthenticated order spam more expensive.
+create table if not exists private.checkout_rate_limits (
+  key_hash text primary key,
+  window_started_at timestamptz not null,
+  attempts integer not null check (attempts >= 0)
+);
+revoke all on private.checkout_rate_limits from public, anon, authenticated, service_role;
+
+create or replace function public.consume_checkout_rate_limit(p_key_hash text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_attempts integer;
+begin
+  if p_key_hash is null or length(p_key_hash) <> 64 then
+    raise exception using errcode = '22023', message = 'Invalid checkout rate limit key.';
+  end if;
+  insert into private.checkout_rate_limits(key_hash, window_started_at, attempts)
+  values (p_key_hash, now(), 1)
+  on conflict (key_hash) do update
+    set attempts = case
+      when private.checkout_rate_limits.window_started_at <= now() - interval '15 minutes' then 1
+      else private.checkout_rate_limits.attempts + 1
+    end,
+    window_started_at = case
+      when private.checkout_rate_limits.window_started_at <= now() - interval '15 minutes' then now()
+      else private.checkout_rate_limits.window_started_at
+    end
+  returning attempts into v_attempts;
+  return v_attempts <= 8;
+end;
+$$;
+
+revoke all on function public.consume_checkout_rate_limit(text) from public, anon, authenticated;
+grant execute on function public.consume_checkout_rate_limit(text) to service_role;
