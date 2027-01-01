@@ -269,12 +269,12 @@ begin
   if p_key_hash is null or length(p_key_hash) <> 64 then
     raise exception using errcode = '22023', message = 'Invalid checkout rate limit key.';
   end if;
-  insert into private.checkout_rate_limits(key_hash, window_started_at, attempts)
+  insert into private.checkout_rate_limits as existing_limit(key_hash, window_started_at, attempts)
   values (p_key_hash, now(), 1)
   on conflict (key_hash) do update
     set attempts = case
-      when private.checkout_rate_limits.window_started_at <= now() - interval '15 minutes' then 1
-      else private.checkout_rate_limits.attempts + 1
+      when existing_limit.window_started_at <= now() - interval '15 minutes' then 1
+      else existing_limit.attempts + 1
     end,
     window_started_at = case
       when private.checkout_rate_limits.window_started_at <= now() - interval '15 minutes' then now()
