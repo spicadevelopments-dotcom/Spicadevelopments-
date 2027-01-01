@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import type { Product } from './catalog';
 import { formatUGX } from './catalog';
 import { supabase } from './lib/supabase';
@@ -71,7 +71,7 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
         <h3>Thank you, {name}.</h3>
         <p>Your order has been placed successfully.</p>
         <div className="checkout-reference"><span>Order reference</span><strong>{order.order_id}</strong><span>Order total</span><strong>{formatUGX(order.total_ugx)}</strong></div>
-        {accessToken && <div className="checkout-access"><strong>Keep this private order access code</strong><p>Save this code with your order reference to check your order status later. It will not be shown again.</p><code>{accessToken}</code></div>}
+        {accessToken && <div className="checkout-access"><strong>Keep this private order access code</strong><p>Save this code with your order reference. Use the Track order link on the storefront to check your order status. It will not be shown again.</p><code>{accessToken}</code></div>}
         <p className="checkout-payment-note">Payment is not yet marked as received. The store will verify Mobile Money payments manually.</p>
         <button className="primary-button" type="button" onClick={onClose}>Continue shopping</button>
       </div> : <form className="checkout-form" onSubmit={submit}>
