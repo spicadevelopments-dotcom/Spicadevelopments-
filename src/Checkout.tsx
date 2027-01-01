@@ -86,8 +86,8 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
           <label>Email (optional)<input type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         </div>
         <fieldset className="checkout-choice"><legend>How would you like to receive your order?</legend>
-          <label><input type="radio" name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} /> Delivery</label>
-          <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} /> Shop pickup</label>
+          <label><input type="radio" name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => { setFulfillment('delivery'); if (payment === 'pay_on_pickup') setPayment('cash_on_delivery'); }} /> Delivery</label>
+          <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => { setFulfillment('pickup'); if (payment === 'cash_on_delivery') setPayment('pay_on_pickup'); }} /> Shop pickup</label>
         </fieldset>
         {fulfillment === 'delivery' && <label className="checkout-full-field">Delivery address<textarea required maxLength={500} rows={3} placeholder="Area, street, building and directions" value={address} onChange={(event) => setAddress(event.target.value)} /></label>}
         <fieldset className="checkout-choice"><legend>Payment method</legend>
