@@ -36,7 +36,7 @@ jobs:
             const file = 'public' + icon.src;
             if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
             const svg = fs.readFileSync(file, 'utf8');
-            if (!/<svg\\b/.test(svg)) throw new Error('PWA icon is not valid SVG: ' + file);
+            if (!/<svg\b/.test(svg)) throw new Error('PWA icon is not valid SVG: ' + file);
             if (!icon.sizes || !expected.has(icon.sizes)) throw new Error('Unexpected PWA icon size: ' + icon.sizes);
             if (icon.type !== 'image/svg+xml') throw new Error('PWA icon MIME type must be image/svg+xml');
             expected.delete(icon.sizes);
