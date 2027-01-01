@@ -52,8 +52,8 @@ begin
     raise exception using errcode = '22023', message = 'An order must contain between 1 and 30 products.';
   end if;
   if exists (
-    select 1 from jsonb_array_elements(p_items) i
-    group by i->>'product_id' having count(*) > 1
+    select 1 from jsonb_array_elements(p_items) as items(value)
+    group by value->>'product_id' having count(*) > 1
   ) then
     raise exception using errcode = '22023', message = 'Duplicate product lines are not allowed.';
   end if;
