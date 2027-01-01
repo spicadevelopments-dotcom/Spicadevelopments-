@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ImagePlus, LogOut, Plus, Save, Trash2, X } from 'lucide-react';
 import { formatUGX } from './catalog';
 import { supabase } from './lib/supabase';
@@ -53,11 +53,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (signedIn) void loadData();
-  }, [signedIn]);
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     if (!supabase) return;
     setBusy(true); setError('');
     const [categoryResult, productResult] = await Promise.all([
@@ -71,7 +67,11 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setProducts((productResult.data ?? []) as ProductRow[]);
     }
     setBusy(false);
-  }
+  }, []);
+
+  useEffect(() => {
+    if (signedIn) void loadData();
+  }, [signedIn, loadData]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
