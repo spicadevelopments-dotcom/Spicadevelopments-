@@ -149,7 +149,6 @@ Deno.serve(async (request: Request) => {
     normalizedItems.push({ product_id: item.product_id, quantity: Number(item.quantity) });
   }
 
-  if (payload.discount_code !== undefined && payload.discount_code !== null && typeof payload.discount_code !== 'string') return response(400, { error: 'Discount code must be text.' });
   if (payload.discount_code !== undefined && payload.discount_code !== null && typeof payload.discount_code !== 'string') {
     return response(400, { error: 'Discount code must be text.' });
   }
