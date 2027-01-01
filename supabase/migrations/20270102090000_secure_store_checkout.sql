@@ -12,7 +12,7 @@ create table if not exists private.guest_order_access (
 );
 revoke all on private.guest_order_access from public, anon, authenticated, service_role;
 
-create or replace function private.create_store_order(
+create or replace function public.create_store_order(
   p_customer jsonb,
   p_items jsonb,
   p_discount_code text default null,
@@ -195,7 +195,7 @@ begin
 end;
 $$;
 
-create or replace function private.get_guest_order(p_order_id uuid, p_token_hash text)
+create or replace function public.get_guest_order(p_order_id uuid, p_token_hash text)
 returns jsonb
 language plpgsql
 security definer
@@ -238,7 +238,7 @@ begin
 end;
 $$;
 
-revoke all on function private.create_store_order(jsonb, jsonb, text, uuid, text) from public, anon, authenticated;
-revoke all on function private.get_guest_order(uuid, text) from public, anon, authenticated;
-grant execute on function private.create_store_order(jsonb, jsonb, text, uuid, text) to service_role;
-grant execute on function private.get_guest_order(uuid, text) to service_role;
+revoke all on function public.create_store_order(jsonb, jsonb, text, uuid, text) from public, anon, authenticated;
+revoke all on function public.get_guest_order(uuid, text) from public, anon, authenticated;
+grant execute on function public.create_store_order(jsonb, jsonb, text, uuid, text) to service_role;
+grant execute on function public.get_guest_order(uuid, text) to service_role;
