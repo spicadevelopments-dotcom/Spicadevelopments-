@@ -30,7 +30,7 @@ export default function App() {
   const filtered = useMemo(() => products.filter((product) =>
     (category === 'All products' || product.category === category) &&
     `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase()),
-  ), [category, search]);
+  ), [products, category, search]);
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
