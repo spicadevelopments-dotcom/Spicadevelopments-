@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import type { Product } from '../catalog';
 
-type ProductRow = {
+export type ProductRow = {
   id: string;
   name: string;
   category_id: string | null;
@@ -11,6 +11,18 @@ type ProductRow = {
   is_featured: boolean;
   categories?: { name: string } | null;
 };
+
+export function mapProductRow(row: ProductRow): Product {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.categories?.name ?? 'Beauty',
+    price: row.price_ugx,
+    description: row.description,
+    image: row.image_url ?? '',
+    featured: row.is_featured,
+  };
+}
 
 export async function fetchActiveProducts(): Promise<Product[]> {
   if (!supabase) return [];
@@ -23,13 +35,5 @@ export async function fetchActiveProducts(): Promise<Product[]> {
 
   if (error) throw new Error('Unable to load products right now. Please try again later.');
 
-  return ((data ?? []) as unknown as ProductRow[]).map((row) => ({
-    id: row.id,
-    name: row.name,
-    category: row.categories?.name ?? 'Beauty',
-    price: row.price_ugx,
-    description: row.description,
-    image: row.image_url ?? '',
-    featured: row.is_featured,
-  }));
+  return ((data ?? []) as unknown as ProductRow[]).map(mapProductRow);
 }
