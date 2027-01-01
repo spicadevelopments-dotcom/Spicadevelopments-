@@ -6,7 +6,7 @@ import { isSupabaseConfigured } from './lib/supabase';
 import AdminPanel from './AdminPanel';
 import Checkout from './Checkout';
 import OrderLookup from './OrderLookup';
-import { clampProductQuantity, MAX_PRODUCT_QUANTITY } from './cart';
+import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './cart';
 
 type CartLine = { product: Product; quantity: number };
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
@@ -47,6 +47,11 @@ export default function App() {
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
   function add(product: Product) {
+    if (!cart.some((line) => line.product.id === product.id) && cart.length >= MAX_CART_LINES) {
+      setNotice(`Your bag can contain up to ${MAX_CART_LINES} different products.`);
+      window.setTimeout(() => setNotice(''), 2200);
+      return;
+    }
     if ((cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY) {
       setNotice(`Maximum ${MAX_LINE_QUANTITY} per product.`);
       window.setTimeout(() => setNotice(''), 2200);
