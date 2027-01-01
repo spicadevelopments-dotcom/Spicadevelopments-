@@ -41,7 +41,7 @@ async function rateLimitKey(phone: string): Promise<string> {
     false,
     ['sign'],
   );
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(phone.replace(/[^0-9+]/g, '')));
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(phone.replace(/[^0-9]/g, '')));
   return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -61,13 +61,33 @@ Deno.serve(async (request: Request) => {
   const apiKey = request.headers.get('apikey');
   if (!apiKey || !allowedApiKeys.has(apiKey)) return response(401, { error: 'A valid public application key is required.' });
 
-  let rawBody: string;
+  const declaredLength = Number(request.headers.get('content-length') ?? '0');
+  if (declaredLength > 32_768) return response(413, { error: 'Request is too large.' });
+  const reader = request.body?.getReader();
+  if (!reader) return response(400, { error: 'Request body is required.' });
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
-    rawBody = await request.text();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 32_768) {
+        await reader.cancel();
+        return response(413, { error: 'Request is too large.' });
+      }
+      chunks.push(value);
+    }
   } catch {
     return response(400, { error: 'Request body could not be read.' });
   }
-  if (rawBody.length > 32_768) return response(413, { error: 'Request is too large.' });
+  const bodyBytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bodyBytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const rawBody = new TextDecoder().decode(bodyBytes);
 
   let payload: unknown;
   try {
