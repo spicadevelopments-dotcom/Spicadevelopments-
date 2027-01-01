@@ -277,7 +277,7 @@ begin
       else existing_limit.attempts + 1
     end,
     window_started_at = case
-      when private.checkout_rate_limits.window_started_at <= now() - interval '15 minutes' then now()
+      when existing_limit.window_started_at <= now() - interval '15 minutes' then now()
       else private.checkout_rate_limits.window_started_at
     end
   returning attempts into v_attempts;
