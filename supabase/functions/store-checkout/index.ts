@@ -126,7 +126,9 @@ Deno.serve(async (request: Request) => {
   const payment = customer.payment_method;
   const address = typeof customer.delivery_address === 'string' ? customer.delivery_address.trim() : '';
   const notes = typeof customer.notes === 'string' ? customer.notes.trim() : '';
-  if (!name || name.length > 120 || !/^\+?[0-9 ()-]{7,30}$/.test(phone)
+  const phoneDigits = phone.replace(/[^0-9]/g, '').length;
+  if (!name || name.length > 120 || !/^\+?[0-9 ()-]{7,30}$/.test(phone) || phoneDigits < 7
+    || (customer.email !== undefined && customer.email !== null && typeof customer.email !== 'string')
     || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     || (customer.notes !== undefined && customer.notes !== null && typeof customer.notes !== 'string') || notes.length > 1000 || !['delivery', 'pickup'].includes(String(fulfillment))
     || !['cash_on_delivery', 'mtn_momo', 'airtel_money', 'pay_on_pickup'].includes(String(payment))
@@ -148,6 +150,9 @@ Deno.serve(async (request: Request) => {
   }
 
   if (payload.discount_code !== undefined && payload.discount_code !== null && typeof payload.discount_code !== 'string') return response(400, { error: 'Discount code must be text.' });
+  if (payload.discount_code !== undefined && payload.discount_code !== null && typeof payload.discount_code !== 'string') {
+    return response(400, { error: 'Discount code must be text.' });
+  }
   const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim() : null;
   if (discountCode && discountCode.length > 64) return response(400, { error: 'Discount code is too long.' });
   let userId: string | null = null;
