@@ -4,6 +4,7 @@ import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
 import { isSupabaseConfigured } from './lib/supabase';
 import AdminPanel from './AdminPanel';
+import Checkout from './Checkout';
 
 type CartLine = { product: Product; quantity: number };
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
@@ -20,6 +21,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
@@ -111,10 +113,11 @@ export default function App() {
       {notice && <div className="toast" role="status"><Check size={17}/>{notice}</div>}
       {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" aria-label="Shopping bag" onClick={(event) => event.stopPropagation()}>
         <div className="drawer-heading"><div><p className="eyebrow">YOUR SELECTION</p><h2>Shopping bag <span>({count})</span></h2></div><button className="icon-button" aria-label="Close shopping bag" onClick={() => setCartOpen(false)}><X/></button></div>
-        {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={34}/><h3>Your bag is waiting</h3><p>Add a few beauty favourites to get started.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Explore products</button></div> : <><div className="cart-lines">{cart.map((line) => <div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><strong>{line.product.name}</strong><span>{formatUGX(line.product.price)}</span><div className="quantity-control"><button aria-label={`Decrease ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, -1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Increase ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, 1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><strong>{formatUGX(subtotal)}</strong></div><small>Delivery or pickup details are selected at checkout.</small><button className="primary-button checkout-button" onClick={() => setNotice('Checkout is coming in the next milestone.')}>Continue to checkout <ArrowRight size={17}/></button></div></>}
+        {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={34}/><h3>Your bag is waiting</h3><p>Add a few beauty favourites to get started.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Explore products</button></div> : <><div className="cart-lines">{cart.map((line) => <div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><strong>{line.product.name}</strong><span>{formatUGX(line.product.price)}</span><div className="quantity-control"><button aria-label={`Decrease ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, -1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Increase ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, 1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><strong>{formatUGX(subtotal)}</strong></div><small>Delivery or pickup details are selected at checkout.</small><button className="primary-button checkout-button" onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Continue to checkout <ArrowRight size={17}/></button></div></>}
       </aside></div>}
       <button className="mobile-shop-cta" onClick={() => setCartOpen(true)}><ShoppingBag size={17}/> Bag · {count} · {formatUGX(subtotal)}</button>
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
+      {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
     </div>
   );
 }
