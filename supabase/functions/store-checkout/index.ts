@@ -37,12 +37,17 @@ Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return response(405, { error: 'Method not allowed.' });
 
-  const length = Number(request.headers.get('content-length') ?? '0');
-  if (length > 32_768) return response(413, { error: 'Request is too large.' });
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return response(400, { error: 'Request body could not be read.' });
+  }
+  if (rawBody.length > 32_768) return response(413, { error: 'Request is too large.' });
 
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = JSON.parse(rawBody);
   } catch {
     return response(400, { error: 'Request body must be valid JSON.' });
   }
@@ -97,7 +102,8 @@ Deno.serve(async (request: Request) => {
     normalizedItems.push({ product_id: item.product_id, quantity: Number(item.quantity) });
   }
 
-  const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim().slice(0, 64) : null;
+  const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim() : null;
+  if (discountCode && discountCode.length > 64) return response(400, { error: 'Discount code is too long.' });
   let userId: string | null = null;
   const authorization = request.headers.get('authorization');
   if (authorization) {
