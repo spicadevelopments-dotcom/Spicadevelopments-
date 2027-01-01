@@ -1,0 +1,4 @@
+project_id = "grlczmpbgacfgnsrlsso"
+
+[functions.store-checkout]
+verify_jwt = false
