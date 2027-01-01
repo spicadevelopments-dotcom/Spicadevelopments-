@@ -14,19 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
       - name: Run tests
         run: npm test
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- --max-warnings=0
       - name: Type-check
         run: npm run typecheck
       - name: Build
