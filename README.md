@@ -18,7 +18,7 @@ A mobile-first beauty storefront for **Super Love Beauty Services**.
 
 ## Technology
 
-React 18, TypeScript, Vite, Supabase, Vitest and ESLint. A web app manifest is present. Service-worker registration and final install icons based on the supplied business logo are still outstanding.
+React 18, TypeScript, Vite, Supabase, Vitest and ESLint. A web app manifest and production service-worker registration are present. Provisional vector brand assets and install icons are included; native platform icon formats and real-device installation/offline testing remain outstanding.
 
 ## Local development
 
@@ -58,7 +58,7 @@ The code and database are implemented, but the live store is not yet ready to ac
 
 1. Provision the owner Auth account for spicadevelopments@gmail.com and assign the admin claim using a trusted server-side process. Never share the password or service-role key.
 2. Add real categories, product names, prices, stock quantities and product images.
-3. Add the original business logo and generate final PWA icons; register and test the service worker and installation on Android and iOS.
+3. Review the vector brand artwork against the supplied original logo, add platform-specific raster install icons, and test service-worker caching and installation on Android and iOS.
 4. Configure free production hosting and set only the public Supabase URL and publishable key in the frontend.
 5. Run live HTTP acceptance tests for guest checkout, discount limits, stock contention, guest tracking, admin login, order updates and cancellation.
 6. Track the complete database migration history in the repository. The currently tracked migration files do not yet represent the full remote schema history.
