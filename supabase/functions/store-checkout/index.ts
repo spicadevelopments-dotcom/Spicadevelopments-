@@ -23,6 +23,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
 };
 
 function response(status: number, body: Record<string, unknown>) {
@@ -125,9 +126,11 @@ Deno.serve(async (request: Request) => {
   const payment = customer.payment_method;
   const address = typeof customer.delivery_address === 'string' ? customer.delivery_address.trim() : '';
   const notes = typeof customer.notes === 'string' ? customer.notes.trim() : '';
-  if (!name || name.length > 120 || !/^\+?[0-9 ()-]{7,30}$/.test(phone)
+  const phoneDigits = phone.replace(/[^0-9]/g, '').length;
+  if (!name || name.length > 120 || !/^\+?[0-9 ()-]{7,30}$/.test(phone) || phoneDigits < 7
+    || (customer.email !== undefined && customer.email !== null && typeof customer.email !== 'string')
     || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    || notes.length > 1000 || !['delivery', 'pickup'].includes(String(fulfillment))
+    || (customer.notes !== undefined && customer.notes !== null && typeof customer.notes !== 'string') || notes.length > 1000 || !['delivery', 'pickup'].includes(String(fulfillment))
     || !['cash_on_delivery', 'mtn_momo', 'airtel_money', 'pay_on_pickup'].includes(String(payment))
     || (fulfillment === 'delivery' && (!address || address.length > 500))) {
     return response(400, { error: 'Please check your name, phone, email, delivery and payment details.' });
@@ -146,6 +149,9 @@ Deno.serve(async (request: Request) => {
     normalizedItems.push({ product_id: item.product_id, quantity: Number(item.quantity) });
   }
 
+  if (payload.discount_code !== undefined && payload.discount_code !== null && typeof payload.discount_code !== 'string') {
+    return response(400, { error: 'Discount code must be text.' });
+  }
   const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim() : null;
   if (discountCode && discountCode.length > 64) return response(400, { error: 'Discount code is too long.' });
   let userId: string | null = null;
@@ -203,6 +209,9 @@ Deno.serve(async (request: Request) => {
       'There is not enough stock',
       'Please check your contact details.',
       'A delivery address is required.',
+      'A valid delivery address is required.',
+      'Pay on pickup is available only for shop pickup.',
+      'Cash on delivery is available only for delivery orders.',
       'Choose a valid fulfilment and payment method.',
       'An order must contain',
       'Product quantities must be',
