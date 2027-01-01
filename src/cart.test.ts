@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampProductQuantity, MAX_PRODUCT_QUANTITY } from './cart';
+import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './cart';
 
 describe('cart quantity constraints', () => {
   it('allows quantities from one through the server maximum', () => {
@@ -21,4 +21,8 @@ describe('cart quantity constraints', () => {
     expect(clampProductQuantity(1.5, 1)).toBe(0);
     expect(clampProductQuantity(1, 0.5)).toBe(0);
   });
+  it('keeps the cart line limit aligned with checkout', () => {
+    expect(MAX_CART_LINES).toBe(30);
+  });
+
 });
