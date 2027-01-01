@@ -1,12 +1,4 @@
 -- Owner order visibility and safe inventory restoration on cancellation.
-create policy "Admins read all orders"
-  on public.orders for select to authenticated
-  using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
-
-create policy "Admins read all order items"
-  on public.order_items for select to authenticated
-  using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
-
 create or replace function private.prevent_cancelled_order_reopen()
 returns trigger
 language plpgsql
