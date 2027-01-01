@@ -34,30 +34,35 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
     }
     setBusy(true);
     setError('');
-    const { data, error: requestError } = await supabase.functions.invoke('store-checkout', {
-      body: {
-        action: 'create',
-        customer: {
-          name: name.trim(),
-          phone: phone.trim(),
-          email: email.trim(),
-          fulfillment_method: fulfillment,
-          delivery_address: fulfillment === 'delivery' ? address.trim() : '',
-          payment_method: payment,
-          notes: notes.trim(),
+    try {
+      const { data, error: requestError } = await supabase.functions.invoke('store-checkout', {
+        body: {
+          action: 'create',
+          customer: {
+            name: name.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            fulfillment_method: fulfillment,
+            delivery_address: fulfillment === 'delivery' ? address.trim() : '',
+            payment_method: payment,
+            notes: notes.trim(),
+          },
+          items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+          discount_code: discountCode.trim() || null,
         },
-        items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
-        discount_code: discountCode.trim() || null,
-      },
-    });
-    setBusy(false);
-    if (requestError || !data?.order?.order_id) {
-      setError(data?.error || 'We could not place your order. Please check your details and try again.');
-      return;
+      });
+      if (requestError || !data?.order?.order_id) {
+        setError(data?.error || 'We could not place your order. Please check your details and try again.');
+        return;
+      }
+      setOrder(data.order);
+      setAccessToken(typeof data.access_token === 'string' ? data.access_token : '');
+      onPlaced();
+    } catch {
+      setError('A connection problem prevented checkout. Your order was not confirmed; please try again.');
+    } finally {
+      setBusy(false);
     }
-    setOrder(data.order);
-    setAccessToken(typeof data.access_token === 'string' ? data.access_token : '');
-    onPlaced();
   }
 
   return <div className="checkout-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
