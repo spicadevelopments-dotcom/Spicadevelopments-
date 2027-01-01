@@ -55,7 +55,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
-  const [orders, setOrders] = useState<OrderRow[]>([]);\n  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);\n  const [discountDraft, setDiscountDraft] = useState<DiscountDraft>(emptyDiscount);\n  const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [discountDraft, setDiscountDraft] = useState<DiscountDraft>(emptyDiscount);
+  const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -64,19 +67,26 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     setBusy(true);
     setError('');
-    const [categoryResult, productResult, orderResult, discountResult] = await Promise.all([
-      supabase.from('categories').select('id,name,slug').order('sort_order'),
-      supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
-      supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),\n      supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
-    ]);
-    if (categoryResult.error || productResult.error || orderResult.error || discountResult.error) {
-      setError('Unable to load store data. Check the administrator permissions and try again.');
-    } else {
-      setCategories((categoryResult.data ?? []) as Category[]);
-      setProducts((productResult.data ?? []) as ProductRow[]);
-      setOrders((orderResult.data ?? []) as unknown as OrderRow[]);\n      setDiscounts((discountResult.data ?? []) as DiscountRow[]);
+    try {
+      const [categoryResult, productResult, orderResult, discountResult] = await Promise.all([
+        supabase.from('categories').select('id,name,slug').order('sort_order'),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+        supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
+        supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
+      ]);
+      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error) {
+        setError('Unable to load store data. Check the administrator permissions and try again.');
+      } else {
+        setCategories((categoryResult.data ?? []) as Category[]);
+        setProducts((productResult.data ?? []) as ProductRow[]);
+        setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
+        setDiscounts((discountResult.data ?? []) as DiscountRow[]);
+      }
+    } catch {
+      setError('A connection problem prevented store data from loading. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }, []);
 
   useEffect(() => {
@@ -204,7 +214,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
 
   function editDiscount(discount: DiscountRow) {
-    const toLocalInput = (value: string | null) => value ? new Date(value).toISOString().slice(0, 16) : '';
+    const toLocalInput = (value: string | null) => { if (!value) return ''; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
     setEditingDiscountId(discount.id);
     setDiscountDraft({
       code: discount.code, description: discount.description, discount_type: discount.discount_type,
