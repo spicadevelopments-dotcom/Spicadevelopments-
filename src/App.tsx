@@ -1,17 +1,32 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
-import { formatUGX, products, type Product } from './catalog';
+import { formatUGX, products as demoProducts, type Product } from './catalog';
+import { fetchActiveProducts } from './lib/products';
+import { isSupabaseConfigured } from './lib/supabase';
 
 type CartLine = { product: Product; quantity: number };
 const categories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
 
 export default function App() {
+  const [products, setProducts] = useState<Product[]>(isSupabaseConfigured ? [] : demoProducts);
+  const [catalogLoading, setCatalogLoading] = useState(isSupabaseConfigured);
+  const [catalogError, setCatalogError] = useState('');
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+    fetchActiveProducts()
+      .then((items) => { if (active) setProducts(items); })
+      .catch((error: unknown) => { if (active) setCatalogError(error instanceof Error ? error.message : 'Unable to load products.'); })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   const filtered = useMemo(() => products.filter((product) =>
     (category === 'All products' || product.category === category) &&
     `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase()),
@@ -71,6 +86,9 @@ export default function App() {
         <section className="shop-section section-wrap" id="shop">
           <div className="section-heading"><div><p className="eyebrow">THE BEAUTY EDIT</p><h2>Find your <em>favourite</em></h2></div><p>Little luxuries for your everyday glow.</p></div>
           <div className="shop-toolbar"><div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{filtered.length} products</span></div>
+          {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
+          {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
+          {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
           <div className="product-grid">
             {filtered.map((product) => <article className="product-card" key={product.id}>
               <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={`Save ${product.name}`}><Heart size={18}/></button>{product.featured && <span className="product-tag">LOVED</span>}</div>
