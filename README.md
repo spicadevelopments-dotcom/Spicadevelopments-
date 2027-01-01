@@ -42,7 +42,8 @@ Without Supabase configuration, the development build uses clearly illustrative 
 
 - Responsive storefront, search, category filtering, shopping bag quantity controls and an in-memory wishlist.
 - Reads active product records from Supabase when the public URL and publishable key are configured.
-- Owner-only product and category administration is implemented; owner account provisioning remains a separate secure setup step.
+- Owner-only product, category and order administration is implemented; owner account provisioning remains a separate secure setup step.
+- Admins can update fulfilment and payment status. Payment can be marked paid only through an explicit owner confirmation, and cancelling an order restores reserved stock transactionally.
 - Checkout source includes server-side price/stock/discount validation, atomic order creation, guest order access codes, order tracking and per-phone rate limiting.
 - Supabase schema and Row Level Security policies exist for profiles, categories, products, discounts, orders and order items.
 - Product image storage is public-read and restricted to admin writes.

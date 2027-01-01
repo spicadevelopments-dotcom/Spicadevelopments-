@@ -9,6 +9,17 @@ type ProductRow = {
   description: string; image_url: string | null; price_ugx: number;
   stock_quantity: number; is_active: boolean; is_featured: boolean;
 };
+type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
+type PaymentStatus = 'unverified' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
+type OrderItemRow = { id: string; product_name: string; quantity: number; unit_price_ugx: number; line_total_ugx: number };
+type OrderRow = {
+  id: string; customer_name: string; customer_phone: string; customer_email: string | null;
+  fulfillment_method: 'delivery' | 'pickup'; delivery_address_text: string | null;
+  payment_method: string; payment_status: PaymentStatus; order_status: OrderStatus;
+  subtotal_ugx: number; discount_ugx: number; total_ugx: number;
+  discount_code: string | null; customer_notes: string; created_at: string;
+  order_items: OrderItemRow[];
+};
 type ProductDraft = {
   name: string; category_id: string; description: string; image_url: string;
   price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
@@ -30,6 +41,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
   const [categoryName, setCategoryName] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -38,15 +50,17 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     setBusy(true);
     setError('');
-    const [categoryResult, productResult] = await Promise.all([
+    const [categoryResult, productResult, orderResult] = await Promise.all([
       supabase.from('categories').select('id,name,slug').order('sort_order'),
       supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+      supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
     ]);
-    if (categoryResult.error || productResult.error) {
+    if (categoryResult.error || productResult.error || orderResult.error) {
       setError('Unable to load store data. Check the administrator permissions and try again.');
     } else {
       setCategories((categoryResult.data ?? []) as Category[]);
       setProducts((productResult.data ?? []) as ProductRow[]);
+      setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
     }
     setBusy(false);
   }, []);
@@ -102,7 +116,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   async function signOut() {
     if (supabase) await supabase.auth.signOut();
-    setSignedIn(false); setProducts([]); setCategories([]); setDraft(emptyDraft); setEditingId(null);
+    setSignedIn(false); setProducts([]); setCategories([]); setOrders([]); setDraft(emptyDraft); setEditingId(null);
   }
 
   async function addCategory(event: FormEvent<HTMLFormElement>) {
@@ -174,6 +188,26 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }
 
+  async function updateOrderStatus(order: OrderRow, status: OrderStatus) {
+    if (!supabase) return;
+    if (status === 'cancelled' && !window.confirm('Cancel this order? Its reserved stock will be returned to inventory.')) return;
+    setBusy(true); setError('');
+    const { error: updateError } = await supabase.from('orders').update({ order_status: status }).eq('id', order.id);
+    if (updateError) setError('Could not update this order. Refresh and try again.');
+    else { setNotice(status === 'cancelled' ? 'Order cancelled and stock restored.' : 'Order status updated.'); await loadData(); }
+    setBusy(false);
+  }
+
+  async function updatePaymentStatus(order: OrderRow, status: PaymentStatus) {
+    if (!supabase) return;
+    if (status === 'paid' && !window.confirm('Confirm that the payment has actually been received?')) return;
+    setBusy(true); setError('');
+    const { error: updateError } = await supabase.from('orders').update({ payment_status: status }).eq('id', order.id);
+    if (updateError) setError('Could not update payment status. Refresh and try again.');
+    else { setNotice(status === 'paid' ? 'Payment marked as verified.' : 'Payment status updated.'); await loadData(); }
+    setBusy(false);
+  }
+
   return <div className="admin-overlay" role="dialog" aria-modal="true" aria-label="Store administration">
     <section className="admin-panel">
       <header className="admin-header">
@@ -213,6 +247,33 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             {products.length === 0 && !busy && <p className="admin-muted">No products yet. Add a category and your first product to begin.</p>}</div>
           </section>
         </div>
+        <section className="admin-card admin-orders-card">
+          <div className="admin-orders-heading"><div><h3>Customer orders <span>({orders.length})</span></h3><p>Latest 100 orders. Verify payment only after confirming receipt.</p></div></div>
+          {orders.length === 0 ? <p className="admin-muted">No customer orders have been placed yet.</p> : <div className="admin-order-list">
+            {orders.map((order) => <article className="admin-order" key={order.id}>
+              <div className="admin-order-top">
+                <div><strong>Order {order.id.slice(0, 8).toUpperCase()}</strong><small>{new Date(order.created_at).toLocaleString()}</small></div>
+                <strong>{formatUGX(order.total_ugx)}</strong>
+              </div>
+              <div className="admin-order-customer"><strong>{order.customer_name}</strong><span>{order.customer_phone}{order.customer_email ? ` · ${order.customer_email}` : ''}</span></div>
+              <div className="admin-order-items">{order.order_items.map((item) => <div key={item.id}><span>{item.product_name} × {item.quantity}</span><strong>{formatUGX(item.line_total_ugx)}</strong></div>)}</div>
+              <div className="admin-order-meta">
+                <span>{order.fulfillment_method === 'delivery' ? 'Delivery' : 'Shop pickup'} · {order.payment_method.replaceAll('_', ' ')}</span>
+                {order.fulfillment_method === 'delivery' && order.delivery_address_text && <span>{order.delivery_address_text}</span>}
+                {order.discount_code && <span>Discount {order.discount_code} · −{formatUGX(order.discount_ugx)}</span>}
+                {order.customer_notes && <span>Note: {order.customer_notes}</span>}
+              </div>
+              <div className="admin-order-controls">
+                <label>Order status<select disabled={busy || order.order_status === 'cancelled'} value={order.order_status} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}>
+                  <option value="placed">Placed</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready_for_pickup">Ready for pickup</option><option value="out_for_delivery">Out for delivery</option><option value="completed">Completed</option><option value="cancelled" disabled={order.order_status === 'completed'}>Cancelled</option>
+                </select></label>
+                <label>Payment status<select disabled={busy} value={order.payment_status} onChange={(event) => void updatePaymentStatus(order, event.target.value as PaymentStatus)}>
+                  <option value="unverified">Unverified</option><option value="pending_verification">Pending verification</option><option value="paid">Paid — verified</option><option value="failed">Failed</option><option value="refunded">Refunded</option>
+                </select></label>
+              </div>
+            </article>)}
+          </div>}
+        </section>
       </>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
