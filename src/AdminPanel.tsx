@@ -339,22 +339,35 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   async function updateOrderStatus(order: OrderRow, status: OrderStatus) {
     if (!supabase) return;
     if (status === 'cancelled' && !window.confirm('Cancel this order? Its reserved stock will be returned to inventory.')) return;
-    setBusy(true); setError('');
-    const { error: updateError } = await supabase.from('orders').update({ order_status: status }).eq('id', order.id);
-    if (updateError) setError('Could not update this order. Refresh and try again.');
-    else { setNotice(status === 'cancelled' ? 'Order cancelled and stock restored.' : 'Order status updated.'); await loadData(); }
-    setBusy(false);
+    setBusy(true);
+    setError('');
+    try {
+      const { error: updateError } = await supabase.from('orders').update({ order_status: status }).eq('id', order.id);
+      if (updateError) setError('Could not update this order. Refresh and try again.');
+      else { setNotice(status === 'cancelled' ? 'Order cancelled and stock restored.' : 'Order status updated.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the order status from being updated.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function updatePaymentStatus(order: OrderRow, status: PaymentStatus) {
     if (!supabase) return;
     if (status === 'paid' && !window.confirm('Confirm that the payment has actually been received?')) return;
-    setBusy(true); setError('');
-    const { error: updateError } = await supabase.from('orders').update({ payment_status: status }).eq('id', order.id);
-    if (updateError) setError('Could not update payment status. Refresh and try again.');
-    else { setNotice(status === 'paid' ? 'Payment marked as verified.' : 'Payment status updated.'); await loadData(); }
-    setBusy(false);
+    setBusy(true);
+    setError('');
+    try {
+      const { error: updateError } = await supabase.from('orders').update({ payment_status: status }).eq('id', order.id);
+      if (updateError) setError('Could not update payment status. Refresh and try again.');
+      else { setNotice(status === 'paid' ? 'Payment marked as verified.' : 'Payment status updated.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the payment status from being updated.');
+    } finally {
+      setBusy(false);
+    }
   }
+
 
   return <div className="admin-overlay" role="dialog" aria-modal="true" aria-label="Store administration">
     <section className="admin-panel">
