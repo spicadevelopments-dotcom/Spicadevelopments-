@@ -1,0 +1,94 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { formatUGX, products, type Product } from './catalog';
+
+type CartLine = { product: Product; quantity: number };
+const categories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
+
+export default function App() {
+  const [category, setCategory] = useState('All products');
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const filtered = useMemo(() => products.filter((product) =>
+    (category === 'All products' || product.category === category) &&
+    `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase()),
+  ), [category, search]);
+  const count = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+
+  function add(product: Product) {
+    setCart((current) => {
+      const line = current.find((item) => item.product.id === product.id);
+      return line
+        ? current.map((item) => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...current, { product, quantity: 1 }];
+    });
+    setNotice(`${product.name} added to your bag`);
+    window.setTimeout(() => setNotice(''), 2200);
+  }
+
+  function changeQuantity(id: string, change: number) {
+    setCart((current) => current.map((line) => line.product.id === id ? { ...line, quantity: line.quantity + change } : line).filter((line) => line.quantity > 0));
+  }
+
+  return (
+    <div className="app-shell">
+      <div className="announcement">A little more love in every beauty routine <span>✦</span></div>
+      <header className="site-header">
+        <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+        <a className="wordmark" href="#home"><span className="wordmark-script">Super Love</span><span className="wordmark-subtitle">BEAUTY SERVICES</span></a>
+        <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
+          <a href="#home" onClick={() => setMenuOpen(false)}>Home</a><a href="#shop" onClick={() => setMenuOpen(false)}>Shop</a><a href="#about" onClick={() => setMenuOpen(false)}>Our story</a><a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+        </nav>
+        <div className="header-actions">
+          <label className="header-search"><Search size={17}/><input aria-label="Search products" placeholder="Search beauty..." value={search} onChange={(event) => setSearch(event.target.value)}/></label>
+          <button className="icon-button bag-button" aria-label={`Shopping bag, ${count} items`} onClick={() => setCartOpen(true)}><ShoppingBag/><span>{count}</span></button>
+        </div>
+      </header>
+      <main>
+        <section className="hero" id="home">
+          <div className="hero-copy">
+            <p className="eyebrow"><Sparkles size={15}/> YOUR NUMBER ONE BEAUTY SPOT</p>
+            <h1>Feel beautiful.<br/><em>Love every</em> moment.</h1>
+            <p className="hero-description">Discover beauty favourites chosen to make your everyday routine feel special.</p>
+            <a className="primary-button" href="#shop">Explore the collection <ArrowRight size={17}/></a>
+            <p className="hero-footnote">✦ A little self-love goes a long way.</p>
+          </div>
+          <div className="hero-art" role="img" aria-label="Beauty products arranged in a soft rose and gold setting">
+            <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
+            <div className="hero-image-card"><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1100&q=90" alt="Curated beauty and makeup products"/></div>
+            <div className="hero-sticker"><span>LOVE</span><small>YOURSELF</small><b>♡</b></div><div className="hero-caption">Beauty, with a little more love.</div>
+          </div>
+        </section>
+        <section className="benefits" aria-label="Shopping benefits">
+          <div><span>✧</span><p><strong>Beauty favourites</strong><small>Thoughtfully selected</small></p></div>
+          <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
+          <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
+        </section>
+        <section className="shop-section section-wrap" id="shop">
+          <div className="section-heading"><div><p className="eyebrow">THE BEAUTY EDIT</p><h2>Find your <em>favourite</em></h2></div><p>Little luxuries for your everyday glow.</p></div>
+          <div className="shop-toolbar"><div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{filtered.length} products</span></div>
+          <div className="product-grid">
+            {filtered.map((product) => <article className="product-card" key={product.id}>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={`Save ${product.name}`}><Heart size={18}/></button>{product.featured && <span className="product-tag">LOVED</span>}</div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><strong>{formatUGX(product.price)}</strong><button onClick={() => add(product)}><Plus size={17}/> Add</button></div></div>
+            </article>)}
+            {filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
+          </div>
+        </section>
+        <section className="story-section" id="about"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
+        <section className="contact-section section-wrap" id="contact"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
+      </main>
+      <footer className="site-footer"><a className="footer-brand" href="#home">Super Love Beauty</a><span>Your number one beauty spot</span><small>© {new Date().getFullYear()} Super Love Beauty Services</small></footer>
+      {notice && <div className="toast" role="status"><Check size={17}/>{notice}</div>}
+      {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" aria-label="Shopping bag" onClick={(event) => event.stopPropagation()}>
+        <div className="drawer-heading"><div><p className="eyebrow">YOUR SELECTION</p><h2>Shopping bag <span>({count})</span></h2></div><button className="icon-button" aria-label="Close shopping bag" onClick={() => setCartOpen(false)}><X/></button></div>
+        {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={34}/><h3>Your bag is waiting</h3><p>Add a few beauty favourites to get started.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Explore products</button></div> : <><div className="cart-lines">{cart.map((line) => <div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><strong>{line.product.name}</strong><span>{formatUGX(line.product.price)}</span><div className="quantity-control"><button aria-label={`Decrease ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, -1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Increase ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, 1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><strong>{formatUGX(subtotal)}</strong></div><small>Delivery or pickup details are selected at checkout.</small><button className="primary-button checkout-button" onClick={() => setNotice('Checkout is coming in the next milestone.')}>Continue to checkout <ArrowRight size={17}/></button></div></>}
+      </aside></div>}
+      <button className="mobile-shop-cta" onClick={() => setCartOpen(true)}><ShoppingBag size={17}/> Bag · {count} · {formatUGX(subtotal)}</button>
+    </div>
+  );
+}
