@@ -26,7 +26,7 @@ jobs:
       - name: Validate PWA assets
         run: |
           node --check public/sw.js
-          node --input-type=commonjs -e "JSON.parse(require('node:fs').readFileSync('public/manifest.webmanifest', 'utf8'))"
+          node --input-type=commonjs -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8')); if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) throw new Error('PWA manifest must declare install icons'); for (const icon of manifest.icons) { const path = 'public' + icon.src; if (!fs.existsSync(path)) throw new Error('Missing PWA icon: ' + path); if (!fs.readFileSync(path, 'utf8').includes('<svg')) throw new Error('PWA icon is not a valid SVG: ' + path); }"
       - name: Run tests
         run: npm test
       - name: Lint
