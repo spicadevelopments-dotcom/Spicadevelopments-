@@ -21,7 +21,7 @@ export async function fetchActiveProducts(): Promise<Product[]> {
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 
-  if (error) throw new Error(`Could not load products: ${error.message}`);
+  if (error) throw new Error('Unable to load products right now. Please try again later.');
 
   return ((data ?? []) as unknown as ProductRow[]).map((row) => ({
     id: row.id,
