@@ -23,6 +23,10 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
+      - name: Validate PWA assets
+        run: |
+          node --check public/sw.js
+          node --input-type=commonjs -e "JSON.parse(require('node:fs').readFileSync('public/manifest.webmanifest', 'utf8'))"
       - name: Run tests
         run: npm test
       - name: Lint
