@@ -264,8 +264,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                 {order.customer_notes && <span>Note: {order.customer_notes}</span>}
               </div>
               <div className="admin-order-controls">
-                <label>Order status<select disabled={busy} value={order.order_status} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}>
-                  <option value="placed">Placed</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready_for_pickup">Ready for pickup</option><option value="out_for_delivery">Out for delivery</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+                <label>Order status<select disabled={busy || order.order_status === 'cancelled'} value={order.order_status} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}>
+                  <option value="placed">Placed</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready_for_pickup">Ready for pickup</option><option value="out_for_delivery">Out for delivery</option><option value="completed">Completed</option><option value="cancelled" disabled={order.order_status === 'completed'}>Cancelled</option>
                 </select></label>
                 <label>Payment status<select disabled={busy} value={order.payment_status} onChange={(event) => void updatePaymentStatus(order, event.target.value as PaymentStatus)}>
                   <option value="unverified">Unverified</option><option value="pending_verification">Pending verification</option><option value="paid">Paid — verified</option><option value="failed">Failed</option><option value="refunded">Refunded</option>
