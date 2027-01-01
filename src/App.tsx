@@ -6,9 +6,9 @@ import { isSupabaseConfigured } from './lib/supabase';
 import AdminPanel from './AdminPanel';
 import Checkout from './Checkout';
 import OrderLookup from './OrderLookup';
+import { clampProductQuantity, MAX_PRODUCT_QUANTITY } from './cart';
 
 type CartLine = { product: Product; quantity: number };
-const MAX_LINE_QUANTITY = 20;
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
 
 export default function App() {
@@ -47,7 +47,7 @@ export default function App() {
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
   function add(product: Product) {
-    if ((cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_LINE_QUANTITY) {
+    if ((cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY) {
       setNotice(`Maximum ${MAX_LINE_QUANTITY} per product.`);
       window.setTimeout(() => setNotice(''), 2200);
       return;
@@ -55,7 +55,7 @@ export default function App() {
     setCart((current) => {
       const line = current.find((item) => item.product.id === product.id);
       return line
-        ? current.map((item) => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+        ? current.map((item) => item.product.id === product.id ? { ...item, quantity: clampProductQuantity(item.quantity, 1) } : item)
         : [...current, { product, quantity: 1 }];
     });
     setNotice(`${product.name} added to your bag`);
@@ -63,7 +63,7 @@ export default function App() {
   }
 
   function changeQuantity(id: string, change: number) {
-    setCart((current) => current.map((line) => line.product.id === id ? { ...line, quantity: line.quantity + change } : line).filter((line) => line.quantity > 0));
+    setCart((current) => current.map((line) => line.product.id === id ? { ...line, quantity: clampProductQuantity(line.quantity, change) } : line).filter((line) => line.quantity > 0));
   }
 
   return (
