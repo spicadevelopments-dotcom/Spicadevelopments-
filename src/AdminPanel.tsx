@@ -97,23 +97,25 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         setChecking(false);
         return;
       }
-      const { data, error: authError } = await supabase.auth.getUser();
-      if (!active) return;
-      if (authError || !data.user) {
-        setChecking(false);
-        return;
-      }
-      if (data.user.app_metadata?.role !== 'admin') {
-        await supabase.auth.signOut();
-        if (active) {
-          setError('This account does not have owner administrator access.');
+      try {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (!active) return;
+        if (authError || !data.user) {
           setChecking(false);
+          return;
         }
-        return;
+        if (data.user.app_metadata?.role !== 'admin') {
+          await supabase.auth.signOut();
+          if (active) setError('This account does not have owner administrator access.');
+          return;
+        }
+        setSignedIn(true);
+        await loadData();
+      } catch {
+        if (active) setError('A connection problem prevented administrator access from being checked.');
+      } finally {
+        if (active) setChecking(false);
       }
-      setSignedIn(true);
-      setChecking(false);
-      await loadData();
     }
     void checkSession();
     return () => { active = false; };
@@ -122,54 +124,86 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) { setError('Supabase is not configured.'); return; }
-    setBusy(true); setError('');
-    const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setPassword('');
-    if (authError || !data.user) {
-      setError('Sign-in failed. Check the email and password, then try again.');
-    } else if (data.user.app_metadata?.role !== 'admin') {
-      await supabase.auth.signOut();
-      setError('This account is not authorised to manage the store.');
-    } else {
-      setSignedIn(true);
-      setNotice('Owner access verified.');
-      await loadData();
+    setBusy(true);
+    setError('');
+    try {
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      setPassword('');
+      if (authError || !data.user) {
+        setError('Sign-in failed. Check the email and password, then try again.');
+      } else if (data.user.app_metadata?.role !== 'admin') {
+        await supabase.auth.signOut();
+        setError('This account is not authorised to manage the store.');
+      } else {
+        setSignedIn(true);
+        setNotice('Owner access verified.');
+        await loadData();
+      }
+    } catch {
+      setPassword('');
+      setError('A connection problem prevented sign-in. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut();
-    setSignedIn(false); setProducts([]); setCategories([]); setOrders([]); setDraft(emptyDraft); setEditingId(null);
+    try {
+      if (supabase) await supabase.auth.signOut();
+      setSignedIn(false);
+      setProducts([]);
+      setCategories([]);
+      setOrders([]);
+      setDiscounts([]);
+      setDraft(emptyDraft);
+      setDiscountDraft(emptyDiscount);
+      setEditingId(null);
+      setEditingDiscountId(null);
+    } catch {
+      setError('Sign-out could not be confirmed. Please retry and close this panel only after the session ends.');
+    }
   }
 
   async function addCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !categoryName.trim()) return;
-    setBusy(true); setError('');
-    const name = categoryName.trim();
-    const { error: insertError } = await supabase.from('categories').insert({ name, slug: slugify(name), sort_order: categories.length });
-    if (insertError) setError('Could not add this category. Check whether its name already exists.');
-    else { setCategoryName(''); setNotice('Category added.'); await loadData(); }
-    setBusy(false);
+    setBusy(true);
+    setError('');
+    try {
+      const name = categoryName.trim();
+      const { error: insertError } = await supabase.from('categories').insert({ name, slug: slugify(name), sort_order: categories.length });
+      if (insertError) setError('Could not add this category. Check whether its name already exists.');
+      else { setCategoryName(''); setNotice('Category added.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the category from being saved.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function uploadImage(file?: File) {
     if (!supabase || !file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setError('Choose a JPEG, PNG or WebP image no larger than 5 MB.'); return;
+      setError('Choose a JPEG, PNG or WebP image no larger than 5 MB.');
+      return;
     }
-    setBusy(true); setError('');
-    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-    const path = `${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) setError('Image upload failed. Confirm your administrator access and try again.');
-    else {
-      const { data } = supabase.storage.from('product-images').getPublicUrl(path);
-      setDraft((current) => ({ ...current, image_url: data.publicUrl }));
-      setNotice('Image uploaded.');
+    setBusy(true);
+    setError('');
+    try {
+      const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      const path = `${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) setError('Image upload failed. Confirm your administrator access and try again.');
+      else {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+        setDraft((current) => ({ ...current, image_url: data.publicUrl }));
+        setNotice('Image uploaded.');
+      }
+    } catch {
+      setError('A connection problem prevented the image from uploading.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   function editProduct(product: ProductRow) {
@@ -187,29 +221,47 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     const price = Number(draft.price_ugx), stock = Number(draft.stock_quantity);
     if (!draft.name.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0) {
-      setError('Enter a product name, a valid whole-number UGX price and a stock quantity of zero or more.'); return;
+      setError('Enter a product name, a valid whole-number UGX price and a stock quantity of zero or more.');
+      return;
     }
-    setBusy(true); setError('');
-    const values = {
-      name: draft.name.trim(), slug: slugify(draft.name), category_id: draft.category_id || null,
-      description: draft.description.trim(), image_url: draft.image_url.trim() || null,
-      price_ugx: price, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
-    };
-    const result = editingId
-      ? await supabase.from('products').update(values).eq('id', editingId)
-      : await supabase.from('products').insert(values);
-    if (result.error) setError('Could not save the product. Check for a duplicate product name or try again.');
-    else { setDraft(emptyDraft); setEditingId(null); setNotice(editingId ? 'Product updated.' : 'Product added.'); await loadData(); }
-    setBusy(false);
+    const slug = slugify(draft.name);
+    if (!slug) {
+      setError('Use a product name containing letters or numbers.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const values = {
+        name: draft.name.trim(), slug, category_id: draft.category_id || null,
+        description: draft.description.trim(), image_url: draft.image_url.trim() || null,
+        price_ugx: price, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
+      };
+      const result = editingId
+        ? await supabase.from('products').update(values).eq('id', editingId)
+        : await supabase.from('products').insert(values);
+      if (result.error) setError('Could not save the product. Check for a duplicate product name or try again.');
+      else { setDraft(emptyDraft); setEditingId(null); setNotice(editingId ? 'Product updated.' : 'Product added.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the product from being saved.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function deleteProduct(product: ProductRow) {
     if (!supabase || !window.confirm(`Delete “${product.name}”? This cannot be undone.`)) return;
-    setBusy(true); setError('');
-    const { error: deleteError } = await supabase.from('products').delete().eq('id', product.id);
-    if (deleteError) setError('Could not delete this product. It may be referenced by an existing order.');
-    else { setNotice('Product deleted.'); await loadData(); }
-    setBusy(false);
+    setBusy(true);
+    setError('');
+    try {
+      const { error: deleteError } = await supabase.from('products').delete().eq('id', product.id);
+      if (deleteError) setError('Could not delete this product. It may be referenced by an existing order.');
+      else { setNotice('Product deleted.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the product from being deleted.');
+    } finally {
+      setBusy(false);
+    }
   }
 
 
