@@ -56,7 +56,7 @@ Deno.serve(async (request: Request) => {
       return response(400, { error: 'Enter a valid order reference and access code.' });
     }
     const tokenHash = await hashToken(payload.access_token);
-    const { data, error } = await admin.schema('private').rpc('get_guest_order', {
+    const { data, error } = await admin.schema('public').rpc('get_guest_order', {
       p_order_id: payload.order_id,
       p_token_hash: tokenHash,
     });
@@ -110,7 +110,7 @@ Deno.serve(async (request: Request) => {
 
   const guestToken = userId ? null : randomToken();
   const tokenHash = guestToken ? await hashToken(guestToken) : null;
-  const { data, error } = await admin.schema('private').rpc('create_store_order', {
+  const { data, error } = await admin.schema('public').rpc('create_store_order', {
     p_customer: {
       name, phone, email: email || null,
       fulfillment_method: fulfillment,
