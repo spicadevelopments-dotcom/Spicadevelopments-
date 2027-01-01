@@ -5,6 +5,7 @@ import { fetchActiveProducts } from './lib/products';
 import { isSupabaseConfigured } from './lib/supabase';
 import AdminPanel from './AdminPanel';
 import Checkout from './Checkout';
+import OrderLookup from './OrderLookup';
 
 type CartLine = { product: Product; quantity: number };
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
@@ -22,6 +23,7 @@ export default function App() {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [adminOpen, setAdminOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [lookupOpen, setLookupOpen] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
@@ -109,7 +111,7 @@ export default function App() {
         <section className="story-section" id="about"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
         <section className="contact-section section-wrap" id="contact"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
       </main>
-      <footer className="site-footer"><a className="footer-brand" href="#home">Super Love Beauty</a><span>Your number one beauty spot</span><small>© {new Date().getFullYear()} Super Love Beauty Services</small></footer>
+      <footer className="site-footer"><a className="footer-brand" href="#home">Super Love Beauty</a><button className="footer-track-link" onClick={() => setLookupOpen(true)}>Track order</button><span>Your number one beauty spot</span><small>© {new Date().getFullYear()} Super Love Beauty Services</small></footer>
       {notice && <div className="toast" role="status"><Check size={17}/>{notice}</div>}
       {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" aria-label="Shopping bag" onClick={(event) => event.stopPropagation()}>
         <div className="drawer-heading"><div><p className="eyebrow">YOUR SELECTION</p><h2>Shopping bag <span>({count})</span></h2></div><button className="icon-button" aria-label="Close shopping bag" onClick={() => setCartOpen(false)}><X/></button></div>
@@ -118,6 +120,7 @@ export default function App() {
       <button className="mobile-shop-cta" onClick={() => setCartOpen(true)}><ShoppingBag size={17}/> Bag · {count} · {formatUGX(subtotal)}</button>
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
+      {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
     </div>
   );
 }
