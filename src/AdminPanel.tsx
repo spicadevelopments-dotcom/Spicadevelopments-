@@ -34,29 +34,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    async function checkSession() {
-      if (!supabase) { setError('Connect the Supabase project before using owner tools.'); setChecking(false); return; }
-      const { data, error: authError } = await supabase.auth.getUser();
-      if (!active) return;
-      if (authError || !data.user) { setChecking(false); return; }
-      if (data.user.app_metadata?.role !== 'admin') {
-        await supabase.auth.signOut();
-        if (active) { setError('This account does not have owner administrator access.'); setChecking(false); }
-        return;
-      }
-      setSignedIn(true);
-      setChecking(false);
-      await loadData();
-    }
-    void checkSession();
-    return () => { active = false; };
-  }, []);
-
   const loadData = useCallback(async () => {
     if (!supabase) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     const [categoryResult, productResult] = await Promise.all([
       supabase.from('categories').select('id,name,slug').order('sort_order'),
       supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
@@ -69,6 +50,36 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     }
     setBusy(false);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function checkSession() {
+      if (!supabase) {
+        setError('Connect the Supabase project before using owner tools.');
+        setChecking(false);
+        return;
+      }
+      const { data, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (authError || !data.user) {
+        setChecking(false);
+        return;
+      }
+      if (data.user.app_metadata?.role !== 'admin') {
+        await supabase.auth.signOut();
+        if (active) {
+          setError('This account does not have owner administrator access.');
+          setChecking(false);
+        }
+        return;
+      }
+      setSignedIn(true);
+      setChecking(false);
+      await loadData();
+    }
+    void checkSession();
+    return () => { active = false; };
+  }, [loadData]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
