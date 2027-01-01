@@ -5,18 +5,19 @@ import { fetchActiveProducts } from './lib/products';
 import { isSupabaseConfigured } from './lib/supabase';
 
 type CartLine = { product: Product; quantity: number };
-const categories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
+const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
 
 export default function App() {
-  const [products, setProducts] = useState<Product[]>(isSupabaseConfigured ? [] : demoProducts);
+  const [products, setProducts] = useState<Product[]>(isSupabaseConfigured ? [] : import.meta.env.DEV ? demoProducts : []);
   const [catalogLoading, setCatalogLoading] = useState(isSupabaseConfigured);
-  const [catalogError, setCatalogError] = useState('');
+  const [catalogError, setCatalogError] = useState(!isSupabaseConfigured && !import.meta.env.DEV ? 'The live product catalogue is not configured yet.' : '');
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [wishlist, setWishlist] = useState<string[]>([]);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
@@ -27,6 +28,10 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
+  const categories = useMemo(() => {
+    const available = isSupabaseConfigured ? [...new Set(products.map((product) => product.category))] : demoCategories.slice(1);
+    return ['All products', ...available];
+  }, [products]);
   const filtered = useMemo(() => products.filter((product) =>
     (category === 'All products' || product.category === category) &&
     `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase()),
@@ -91,7 +96,7 @@ export default function App() {
           {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
           <div className="product-grid">
             {filtered.map((product) => <article className="product-card" key={product.id}>
-              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={`Save ${product.name}`}><Heart size={18}/></button>{product.featured && <span className="product-tag">LOVED</span>}</div>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? `Remove ${product.name} from wishlist` : `Save ${product.name}`} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.featured && <span className="product-tag">LOVED</span>}</div>
               <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><strong>{formatUGX(product.price)}</strong><button onClick={() => add(product)}><Plus size={17}/> Add</button></div></div>
             </article>)}
             {filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
