@@ -9,8 +9,8 @@ A mobile-first beauty storefront for **Super Love Beauty Services**.
 - Currency: UGX
 - Fulfilment: delivery and shop pickup
 - Payment methods planned: MTN Mobile Money, Airtel Money and cash on delivery
-- Checkout planned: guest checkout with optional customer accounts
-- Administration planned: one main administrator
+- Checkout: guest checkout with optional customer accounts
+- Administration: one main administrator
 - Promotions planned: discounts
 - Business location: Kisenyi Tax Park, opposite Gwanda Mall
 - Business phone: 0741 400 500
@@ -42,6 +42,8 @@ Without Supabase configuration, the development build uses clearly illustrative 
 
 - Responsive storefront, search, category filtering, shopping bag quantity controls and an in-memory wishlist.
 - Reads active product records from Supabase when the public URL and publishable key are configured.
+- Owner-only product and category administration is implemented; owner account provisioning remains a separate secure setup step.
+- Checkout source includes server-side price/stock/discount validation, atomic order creation, guest order access codes, order tracking and per-phone rate limiting.
 - Supabase schema and Row Level Security policies exist for profiles, categories, products, discounts, orders and order items.
 - Product image storage is public-read and restricted to admin writes.
 - Anonymous database permissions are limited to public catalogue reads; anonymous access to profiles and orders is denied.
