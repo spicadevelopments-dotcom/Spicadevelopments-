@@ -1,0 +1,148 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL');
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+if (!supabaseUrl || !serviceRoleKey) throw new Error('Missing server Supabase configuration.');
+
+const admin = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Content-Type': 'application/json',
+};
+
+function response(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return response(405, { error: 'Method not allowed.' });
+
+  const length = Number(request.headers.get('content-length') ?? '0');
+  if (length > 32_768) return response(413, { error: 'Request is too large.' });
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return response(400, { error: 'Request body must be valid JSON.' });
+  }
+  if (!isRecord(payload) || !['create', 'lookup'].includes(String(payload.action))) {
+    return response(400, { error: 'Invalid checkout request.' });
+  }
+
+  if (payload.action === 'lookup') {
+    if (typeof payload.order_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.order_id)
+      || typeof payload.access_token !== 'string' || payload.access_token.length < 40 || payload.access_token.length > 100) {
+      return response(400, { error: 'Enter a valid order reference and access code.' });
+    }
+    const tokenHash = await hashToken(payload.access_token);
+    const { data, error } = await admin.schema('private').rpc('get_guest_order', {
+      p_order_id: payload.order_id,
+      p_token_hash: tokenHash,
+    });
+    if (error) return response(404, { error: 'Order reference or access code is invalid.' });
+    return response(200, { order: data });
+  }
+
+  const customer = payload.customer;
+  const items = payload.items;
+  if (!isRecord(customer) || !Array.isArray(items) || items.length < 1 || items.length > 30) {
+    return response(400, { error: 'Please provide customer details and at least one product.' });
+  }
+  const name = typeof customer.name === 'string' ? customer.name.trim() : '';
+  const phone = typeof customer.phone === 'string' ? customer.phone.trim() : '';
+  const email = typeof customer.email === 'string' ? customer.email.trim() : '';
+  const fulfillment = customer.fulfillment_method;
+  const payment = customer.payment_method;
+  const address = typeof customer.delivery_address === 'string' ? customer.delivery_address.trim() : '';
+  const notes = typeof customer.notes === 'string' ? customer.notes.trim() : '';
+  if (!name || name.length > 120 || !/^\+?[0-9 ()-]{7,30}$/.test(phone)
+    || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    || notes.length > 1000 || !['delivery', 'pickup'].includes(String(fulfillment))
+    || !['cash_on_delivery', 'mtn_momo', 'airtel_money', 'pay_on_pickup'].includes(String(payment))
+    || (fulfillment === 'delivery' && (!address || address.length > 500))) {
+    return response(400, { error: 'Please check your name, phone, email, delivery and payment details.' });
+  }
+
+  const normalizedItems: { product_id: string; quantity: number }[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (!isRecord(item) || typeof item.product_id !== 'string'
+      || !/^[0-9a-f-]{36}$/i.test(item.product_id)
+      || !Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1 || Number(item.quantity) > 20
+      || seen.has(item.product_id)) {
+      return response(400, { error: 'One or more product selections are invalid.' });
+    }
+    seen.add(item.product_id);
+    normalizedItems.push({ product_id: item.product_id, quantity: Number(item.quantity) });
+  }
+
+  const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim().slice(0, 64) : null;
+  let userId: string | null = null;
+  const authorization = request.headers.get('authorization');
+  if (authorization) {
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!match) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
+    const { data, error } = await admin.auth.getUser(match[1]);
+    if (error || !data.user) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
+    userId = data.user.id;
+  }
+
+  const guestToken = userId ? null : randomToken();
+  const tokenHash = guestToken ? await hashToken(guestToken) : null;
+  const { data, error } = await admin.schema('private').rpc('create_store_order', {
+    p_customer: {
+      name, phone, email: email || null,
+      fulfillment_method: fulfillment,
+      payment_method: payment,
+      delivery_address: fulfillment === 'delivery' ? address : null,
+      notes,
+    },
+    p_items: normalizedItems,
+    p_discount_code: discountCode || null,
+    p_user_id: userId,
+    p_guest_token_hash: tokenHash,
+  });
+
+  if (error) {
+    const safeMessages = [
+      'A selected product is no longer available.',
+      'This discount code is invalid or no longer available.',
+      'There is not enough stock',
+      'Please check your contact details.',
+      'A delivery address is required.',
+      'Choose a valid fulfilment and payment method.',
+      'An order must contain',
+      'Product quantities must be',
+      'Duplicate product lines',
+    ];
+    const message = safeMessages.find((candidate) => error.message.includes(candidate));
+    return response(400, { error: message ? error.message : 'We could not place this order. Please review your cart and try again.' });
+  }
+
+  return response(201, {
+    order: data,
+    ...(guestToken ? { access_token: guestToken } : {}),
+    message: 'Order placed. Payment remains unverified until the store confirms receipt.',
+  });
+});
