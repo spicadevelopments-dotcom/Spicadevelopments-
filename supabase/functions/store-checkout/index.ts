@@ -107,11 +107,26 @@ Deno.serve(async (request: Request) => {
   let userId: string | null = null;
   const authorization = request.headers.get('authorization');
   if (authorization) {
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
     if (!match) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
-    const { data, error } = await admin.auth.getUser(match[1]);
-    if (error || !data.user) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
-    userId = data.user.id;
+    const bearer = match[1];
+    if (!bearer.startsWith('sb_publishable_')) {
+      try {
+        const encodedClaims = bearer.split('.')[1];
+        const normalizedClaims = encodedClaims?.replace(/-/g, '+').replace(/_/g, '/');
+        const paddedClaims = normalizedClaims ? normalizedClaims.padEnd(Math.ceil(normalizedClaims.length / 4) * 4, '=') : '';
+        const claims = paddedClaims ? JSON.parse(atob(paddedClaims)) as { sub?: string; role?: string } : null;
+        if (claims?.sub) {
+          const { data, error } = await admin.auth.getUser(bearer);
+          if (error || !data.user) return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
+          userId = data.user.id;
+        } else if (claims?.role !== 'anon') {
+          return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
+        }
+      } catch {
+        return response(401, { error: 'Your sign-in session is invalid. Please sign in again.' });
+      }
+    }
   }
 
   const guestToken = userId ? null : randomToken();
