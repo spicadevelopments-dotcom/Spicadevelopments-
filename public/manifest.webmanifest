@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Super Love Beauty Services",
+  "short_name": "Super Love Beauty",
+  "description": "Your number one beauty spot.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffdfb",
+  "theme_color": "#6f1737",
+  "icons": []
+}
