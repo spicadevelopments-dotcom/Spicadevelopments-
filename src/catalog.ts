@@ -9,6 +9,7 @@ export type Product = {
   compareAtPrice?: number;
   discountPercent?: number;
   campaignDiscountPercent?: number;
+  stockQuantity?: number;
 };
 
 export const products: Product[] = [
