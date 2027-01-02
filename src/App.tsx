@@ -24,6 +24,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
@@ -140,7 +141,7 @@ export default function App() {
           <div className="product-grid">
             {filtered.map((product) => <article className="product-card" key={product.id}>
               <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? `Remove ${product.name} from wishlist` : `Save ${product.name}`} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.featured && <span className="product-tag">LOVED</span>}</div>
-              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><strong>{formatUGX(product.price)}</strong><button onClick={() => add(product)} disabled={(cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><Plus size={17}/> Add</button></div></div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><strong>{formatUGX(product.price)}</strong><button onClick={() => add(product)} disabled={(cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><Plus size={17}/> Add</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
             </article>)}
             {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
@@ -155,6 +156,23 @@ export default function App() {
         {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={34}/><h3>Your bag is waiting</h3><p>Add a few beauty favourites to get started.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Explore products</button></div> : <><div className="cart-lines">{cart.map((line) => <div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><strong>{line.product.name}</strong><span>{formatUGX(line.product.price)}</span><div className="quantity-control"><button aria-label={`Decrease ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, -1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Increase ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, 1)} disabled={line.quantity >= MAX_PRODUCT_QUANTITY}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><strong>{formatUGX(subtotal)}</strong></div><small>Delivery or pickup details are selected at checkout.</small><button className="primary-button checkout-button" onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Continue to checkout <ArrowRight size={17}/></button></div></>}
       </aside></div>}
       <button className="mobile-shop-cta" onClick={() => setCartOpen(true)}><ShoppingBag size={17}/> Bag · {count} · {formatUGX(subtotal)}</button>
+      {selectedProduct && <div className="product-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProduct(null); }}>
+        <section className="product-detail-panel" role="dialog" aria-modal="true" aria-labelledby="product-detail-title">
+          <button className="icon-button product-detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}><X/></button>
+          <div className="product-detail-layout">
+            <div className="product-detail-image"><img src={selectedProduct.image} alt={selectedProduct.name}/></div>
+            <div className="product-detail-copy">
+              <p className="eyebrow">{selectedProduct.category}</p>
+              <h2 id="product-detail-title">{selectedProduct.name}</h2>
+              <strong className="product-detail-price">{formatUGX(selectedProduct.price)}</strong>
+              <p>{selectedProduct.description}</p>
+              <p className="product-detail-note">Product information is provided as listed by Super Love Beauty. Contact the store if you need additional details before ordering.</p>
+              <button className="primary-button product-detail-add" type="button" onClick={() => { add(selectedProduct); setSelectedProduct(null); }} disabled={(cart.find((line) => line.product.id === selectedProduct.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><ShoppingBag size={17}/> Add to bag</button>
+              <button className="product-detail-wishlist" type="button" aria-pressed={wishlist.includes(selectedProduct.id)} onClick={() => setWishlist((current) => current.includes(selectedProduct.id) ? current.filter((id) => id !== selectedProduct.id) : [...current, selectedProduct.id])}><Heart size={16} fill={wishlist.includes(selectedProduct.id) ? 'currentColor' : 'none'}/>{wishlist.includes(selectedProduct.id) ? 'Saved to wishlist' : 'Save to wishlist'}</button>
+            </div>
+          </div>
+        </section>
+      </div>}
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
       {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
