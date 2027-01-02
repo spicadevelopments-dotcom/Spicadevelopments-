@@ -70,7 +70,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<BeautyArticle | null>(null);
   const [homeCategory, setHomeCategory] = useState('All products');
-  const homeFeatured = useMemo(() => [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)), [products]);
+  const homeFeatured = useMemo(() => [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))), [products]);
   const homeOffers = useMemo(() => products.filter((product) => Boolean(product.discountPercent)).slice(0, 4), [products]);
   const [careProduct, setCareProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
