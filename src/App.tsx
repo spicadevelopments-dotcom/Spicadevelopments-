@@ -24,7 +24,7 @@ export default function App() {
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
-  const sectionIds = ['home', 'discover', 'shop', 'about', 'contact'];
+  const sectionIds = ['home', 'discover', 'shop', 'contact'];
   const [activeSection, setActiveSection] = useState('home');
   const tabViewportRef = useRef<HTMLDivElement>(null);
   function navigateToSection(id: string) {
@@ -159,7 +159,7 @@ export default function App() {
         <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
         <a className="wordmark" href="#home" onClick={(event) => { event.preventDefault(); navigateToSection('home'); }} aria-label="Super Love Beauty Services home"><img src="/icons/super-love-logo.svg" alt="Super Love Beauty Services — Your number one beauty spot" /></a>
         <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
-          <a href="#home" onClick={(event) => { event.preventDefault(); navigateToSection('home'); }}>Home</a><a href="#shop" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Shop</a><a href="#about" onClick={(event) => { event.preventDefault(); navigateToSection('about'); }}>Our story</a><a href="#contact" onClick={(event) => { event.preventDefault(); navigateToSection('contact'); }}>Contact</a>
+          <a href="#home" onClick={(event) => { event.preventDefault(); navigateToSection('home'); }}>Home</a><a href="#shop" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Shop</a><a href="#contact" onClick={(event) => { event.preventDefault(); navigateToSection('contact'); }}>Contact</a>
         </nav>
         <div className="header-actions">
           <label className="header-search"><Search size={17}/><input aria-label="Search products" placeholder="Search beauty..." value={search} onChange={(event) => setSearch(event.target.value)}/></label>
@@ -168,10 +168,10 @@ export default function App() {
       </header>
       <nav className="section-tabs" aria-label="Store sections">
         <div className="section-tabs-track">
-          {[['home', 'Home'], ['discover', 'Discover'], ['shop', 'Shop'], ['about', 'Our story'], ['contact', 'Contact']].map(([id, title]) => (
+          {[['home', 'Home'], ['discover', 'Discover'], ['shop', 'Shop'], ['contact', 'Contact']].map(([id, title]) => (
             <button key={id} type="button" className={activeSection === id ? 'section-tab active' : 'section-tab'} aria-current={activeSection === id ? 'page' : undefined} onClick={() => navigateToSection(id)}>{title}</button>
           ))}
-          <span className="section-tabs-indicator" style={{ left: 'calc(' + (['home', 'discover', 'shop', 'about', 'contact'].indexOf(activeSection) * 20) + '% + 4px)' }} aria-hidden="true" />
+          <span className="section-tabs-indicator" style={{ left: 'calc(' + (['home', 'discover', 'shop', 'contact'].indexOf(activeSection) * 25) + '% + 4px)' }} aria-hidden="true" />
         </div>
       </nav>
       <main>
@@ -296,9 +296,6 @@ export default function App() {
             {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
         </section>
-          </section>
-          <section className="tab-panel" id="about" aria-label="Our story">
-        <section className="story-section"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
           </section>
           <section className="tab-panel" id="contact" aria-label="Contact">
         <section className="contact-page section-wrap" aria-labelledby="contact-title">
