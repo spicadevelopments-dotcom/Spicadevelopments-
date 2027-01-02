@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ImagePlus, LogOut, Plus, Save, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeft, ImagePlus, LogOut, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { filterFeedback, formatFeedbackDate, feedbackCategoryLabels, type FeedbackRow } from './admin-feedback';
 import { formatUGX } from './catalog';
 import { supabase } from './lib/supabase';
 
@@ -61,6 +62,13 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackRow[]>([]);
+  const [feedbackSearch, setFeedbackSearch] = useState('');
+  const [feedbackCategory, setFeedbackCategory] = useState<'all' | FeedbackRow['category']>('all');
+  const visibleFeedback = useMemo(
+    () => filterFeedback(feedbacks, feedbackSearch, feedbackCategory),
+    [feedbacks, feedbackSearch, feedbackCategory],
+  );
   const [discountDraft, setDiscountDraft] = useState<DiscountDraft>(emptyDiscount);
   const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState('');
@@ -72,19 +80,21 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError('');
     try {
-      const [categoryResult, productResult, orderResult, discountResult] = await Promise.all([
+      const [categoryResult, productResult, orderResult, discountResult, feedbackResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
         supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
+        supabase.from('feedback_submissions').select('id,name,email,rating,category,message,created_at').order('created_at', { ascending: false }).limit(100),
       ]);
-      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error) {
+      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error || feedbackResult.error) {
         setError('Unable to load store data. Check the administrator permissions and try again.');
       } else {
         setCategories((categoryResult.data ?? []) as Category[]);
         setProducts((productResult.data ?? []) as ProductRow[]);
         setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
         setDiscounts((discountResult.data ?? []) as DiscountRow[]);
+        setFeedbacks((feedbackResult.data ?? []) as FeedbackRow[]);
       }
     } catch {
       setError('A connection problem prevented store data from loading. Please try again.');
@@ -223,6 +233,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setCategories([]);
       setOrders([]);
       setDiscounts([]);
+      setFeedbacks([]);
+      setFeedbackSearch('');
+      setFeedbackCategory('all');
       setDraft(emptyDraft);
       setDiscountDraft(emptyDiscount);
       setEditingId(null);
@@ -542,10 +555,30 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             </article>)}
           </div>}
         </section>
+        <section className="admin-card admin-feedback-card">
+          <div className="admin-orders-heading">
+            <div><h3>Customer feedback <span>({feedbacks.length})</span></h3><p>Latest 100 submissions. Only authorised store administrators can view these messages.</p></div>
+            <button className="admin-secondary" type="button" disabled={busy} onClick={() => void loadData()}><RefreshCw size={14}/> Refresh</button>
+          </div>
+          <div className="admin-feedback-filters">
+            <label>Search feedback<input type="search" value={feedbackSearch} onChange={(event) => setFeedbackSearch(event.target.value)} placeholder="Search names, email or messages"/></label>
+            <label>Category<select value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value as 'all' | FeedbackRow['category'])}>
+              <option value="all">All categories</option>
+              {Object.entries(feedbackCategoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+          </div>
+          {visibleFeedback.length === 0 ? <p className="admin-muted">{feedbacks.length === 0 ? 'No customer feedback has been submitted yet.' : 'No feedback matches this search and category.'}</p> : <div className="admin-feedback-list">
+            {visibleFeedback.map((feedback) => <article className="admin-feedback-item" key={feedback.id}>
+              <div className="admin-feedback-top"><div><strong>{feedback.name?.trim() || 'Anonymous customer'}</strong><small>{feedback.email || 'No email provided'} · {formatFeedbackDate(feedback.created_at)}</small></div><span className="admin-feedback-rating" aria-label={`${feedback.rating} out of 5 stars`}>★ {feedback.rating}/5</span></div>
+              <span className="admin-feedback-category">{feedbackCategoryLabels[feedback.category]}</span>
+              <p>{feedback.message}</p>
+            </article>)}
+          </div>}
+        </section>
       </>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
-      <footer className="admin-footer"><ArrowLeft size={14}/> Changes save directly to the Supabase catalogue.</footer>
+      <footer className="admin-footer"><ArrowLeft size={14}/> Store data is protected by Supabase administrator policies.</footer>
     </section>
   </div>;
 }
