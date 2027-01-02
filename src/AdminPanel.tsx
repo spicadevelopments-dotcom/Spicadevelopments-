@@ -47,6 +47,8 @@ const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
 
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
+  const [currentOwnerEmail, setCurrentOwnerEmail] = useState('');
+  const [nextOwnerEmail, setNextOwnerEmail] = useState('');
   const [password, setPassword] = useState('');
   const [recoverySession, setRecoverySession] = useState(() => ['recovery', 'invite'].includes(new URLSearchParams(window.location.hash.slice(1)).get('type') ?? ''));
   const [forgotMode, setForgotMode] = useState(false);
@@ -122,6 +124,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           if (active) setError('This account does not have owner administrator access.');
           return;
         }
+        setCurrentOwnerEmail(data.user.email ?? '');
+        setNextOwnerEmail(data.user.email ?? '');
         setSignedIn(true);
         await loadData();
       } catch {
@@ -133,6 +137,31 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     void checkSession();
     return () => { active = false; subscription.unsubscribe(); };
   }, [loadData, recoverySession]);
+
+  async function updateOwnerEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError('Supabase is not configured.'); return; }
+    const requestedEmail = nextOwnerEmail.trim().toLowerCase();
+    if (!requestedEmail || requestedEmail === currentOwnerEmail.toLowerCase()) {
+      setError('Enter a different email address to update the owner login.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ email: requestedEmail });
+      if (updateError) {
+        setError('Could not request the owner email change. Check the address and try again.');
+      } else {
+        setNotice('Email change requested. Confirm the verification link sent by Supabase before using the new address to sign in.');
+      }
+    } catch {
+      setError('A connection problem prevented the owner email change from being requested.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -460,7 +489,15 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
         <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setForgotMode(true); setError(''); setNotice(''); }}>Forgot password?</button>
       </form>) : <>
-        <div className="admin-toolbar"><p>Signed in as the store administrator. Product changes are protected by database policies.</p><button className="admin-secondary" onClick={() => void signOut()}><LogOut size={15}/> Sign out</button></div>
+        <div className="admin-toolbar"><p>Signed in as <strong>{currentOwnerEmail}</strong>. Product changes are protected by database policies.</p><button className="admin-secondary" onClick={() => void signOut()}><LogOut size={15}/> Sign out</button></div>
+        <section className="admin-card" aria-labelledby="owner-login-heading">
+          <h3 id="owner-login-heading">Owner login email</h3>
+          <p>Change the email used to sign in. Supabase will require email verification; administrator access remains restricted to this account.</p>
+          <form className="admin-form" onSubmit={updateOwnerEmail}>
+            <label>New owner email<input type="email" autoComplete="email" required value={nextOwnerEmail} onChange={(event) => setNextOwnerEmail(event.target.value)} /></label>
+            <button className="admin-secondary" type="submit" disabled={busy || nextOwnerEmail.trim().toLowerCase() === currentOwnerEmail.toLowerCase()}>Request email change</button>
+          </form>
+        </section>
         <div className="admin-columns">
           <section className="admin-card"><h3>{editingId ? 'Edit product' : 'Add a product'}</h3>
             <form className="admin-form" onSubmit={saveProduct}>
