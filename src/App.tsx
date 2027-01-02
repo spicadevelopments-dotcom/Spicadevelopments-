@@ -18,6 +18,7 @@ export default function App() {
   const [catalogError, setCatalogError] = useState(!isSupabaseConfigured && !import.meta.env.DEV ? 'The live product catalogue is not configured yet.' : '');
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('featured');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,10 +41,19 @@ export default function App() {
     const available = isSupabaseConfigured ? [...new Set(products.map((product) => product.category))] : demoCategories.slice(1);
     return ['All products', ...available];
   }, [products]);
-  const filtered = useMemo(() => products.filter((product) =>
-    (category === 'All products' || product.category === category) &&
-    `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase()),
-  ), [products, category, search]);
+  const filtered = useMemo(() => {
+    const matches = products.filter((product) =>
+      (category === 'All products' || product.category === category) &&
+      `${product.name} ${product.description} ${product.category}`.toLowerCase().includes(search.trim().toLowerCase()),
+    );
+    return [...matches].sort((left, right) => {
+      if (sort === 'price-low') return left.price - right.price;
+      if (sort === 'price-high') return right.price - left.price;
+      if (sort === 'name') return left.name.localeCompare(right.name);
+      if (sort === 'newest') return 0;
+      return Number(Boolean(right.featured)) - Number(Boolean(left.featured));
+    });
+  }, [products, category, search, sort]);
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
@@ -106,9 +116,24 @@ export default function App() {
           <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
           <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
         </section>
+        <section className="category-discovery section-wrap" aria-labelledby="category-title">
+          <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
+          <div className="category-discovery-grid">
+            {categories.filter((item) => item !== 'All products').map((item) => (
+              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => { setCategory(item); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                <span>{item.slice(0, 1).toUpperCase()}</span><strong>{item}</strong><small>{products.filter((product) => product.category === item).length} {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small><ArrowRight size={16}/>
+              </button>
+            ))}
+          </div>
+        </section>
         <section className="shop-section section-wrap" id="shop">
           <div className="section-heading"><div><p className="eyebrow">THE BEAUTY EDIT</p><h2>Find your <em>favourite</em></h2></div><p>Little luxuries for your everyday glow.</p></div>
-          <div className="shop-toolbar"><div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{filtered.length} products</span></div>
+          <div className="shop-toolbar">
+            <div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div>
+            <label className="sort-control">Sort by <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="newest">Recently added</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name</option></select></label>
+          </div>
+          <label className="mobile-catalog-search"><Search size={17}/><input aria-label="Search the collection" placeholder="Search products and categories..." value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={16}/></button>}</label>
+          <p className="catalog-result-count" aria-live="polite">Showing {filtered.length} of {products.length} products</p>
           {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
           {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
           {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
