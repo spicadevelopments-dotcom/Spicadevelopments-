@@ -9,10 +9,12 @@ export type ProductRow = {
   image_url: string | null;
   price_ugx: number;
   is_featured: boolean;
+  compare_at_price_ugx?: number | null;
   categories?: { name: string } | null;
 };
 
 export function mapProductRow(row: ProductRow): Product {
+  const compareAtPrice = row.compare_at_price_ugx && row.compare_at_price_ugx > row.price_ugx ? row.compare_at_price_ugx : undefined;
   return {
     id: row.id,
     name: row.name,
@@ -21,19 +23,30 @@ export function mapProductRow(row: ProductRow): Product {
     description: row.description,
     image: row.image_url ?? '',
     featured: row.is_featured,
+    compareAtPrice,
+    discountPercent: compareAtPrice ? Math.round((compareAtPrice - row.price_ugx) / compareAtPrice * 100) : undefined,
   };
 }
 
 export async function fetchActiveProducts(): Promise<Product[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from('products')
-    .select('id,name,description,image_url,price_ugx,is_featured,categories(name)')
+  const [{ data, error }, { data: campaign, error: campaignError }] = await Promise.all([
+    supabase.from('products')
+    .select('id,name,description,image_url,price_ugx,compare_at_price_ugx,is_featured,categories(name)')
     .eq('is_active', true)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false }),
+    supabase.from('promotion_campaigns').select('name,discount_percent,ends_at').eq('is_active', true).lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  ]);
 
   if (error) throw new Error('Unable to load products right now. Please try again later.');
+  if (campaignError) throw new Error('Unable to load current promotion details. Please try again later.');
 
-  return ((data ?? []) as unknown as ProductRow[]).map(mapProductRow);
+  return ((data ?? []) as unknown as ProductRow[]).map((row) => {
+    const product = mapProductRow(row);
+    if (!campaign) return product;
+    const percent = Number(campaign.discount_percent);
+    const original = product.price;
+    return { ...product, price: Math.floor(original * (100 - percent) / 100), compareAtPrice: original, discountPercent: percent, campaignDiscountPercent: percent };
+  });
 }

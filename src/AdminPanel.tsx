@@ -7,7 +7,7 @@ import { supabase } from './lib/supabase';
 type Category = { id: string; name: string; slug: string };
 type ProductRow = {
   id: string; name: string; slug: string; category_id: string | null;
-  description: string; image_url: string | null; price_ugx: number;
+  description: string; image_url: string | null; price_ugx: number; compare_at_price_ugx: number | null;
   stock_quantity: number; is_active: boolean; is_featured: boolean;
 };
 type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
@@ -18,6 +18,9 @@ type DiscountRow = {
   discount_value: number; minimum_order_ugx: number; starts_at: string | null;
   ends_at: string | null; usage_limit: number | null; times_used: number; is_active: boolean;
 };
+type CampaignRow = { id: string; name: string; description: string; discount_percent: number; starts_at: string; ends_at: string; banner_image_url: string | null; is_active: boolean };
+type CampaignDraft = { name: string; description: string; discount_percent: string; starts_at: string; ends_at: string; banner_image_url: string };
+const emptyCampaign: CampaignDraft = { name: '', description: '', discount_percent: '15', starts_at: '', ends_at: '', banner_image_url: '' };
 type DiscountDraft = {
   code: string; description: string; discount_type: 'percentage' | 'fixed';
   discount_value: string; minimum_order_ugx: string; starts_at: string;
@@ -37,12 +40,19 @@ type OrderRow = {
 };
 type ProductDraft = {
   name: string; category_id: string; description: string; image_url: string;
-  price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
+  price_ugx: string; compare_at_price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
 };
 const emptyDraft: ProductDraft = {
-  name: '', category_id: '', description: '', image_url: '', price_ugx: '',
+  name: '', category_id: '', description: '', image_url: '', price_ugx: '', compare_at_price_ugx: '',
   stock_quantity: '0', is_active: true, is_featured: false,
 };
+const formatKampalaInput = (value: string) => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value));
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${fields.year}-${fields.month}-${fields.day}T${fields.hour}:${fields.minute}`;
+};
+const parseKampalaInput = (value: string) => new Date(`${value}:00+03:00`);
+
 const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -62,6 +72,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
+  const [campaignNow, setCampaignNow] = useState(0);
+  const [campaignDraft, setCampaignDraft] = useState<CampaignDraft>(emptyCampaign);
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
   const [feedbacks, setFeedbacks] = useState<FeedbackRow[]>([]);
   const [feedbackSearch, setFeedbackSearch] = useState('');
   const [feedbackCategory, setFeedbackCategory] = useState<'all' | FeedbackRow['category']>('all');
@@ -75,19 +89,26 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const refreshClock = () => setCampaignNow(Date.now());
+    const timer = window.setInterval(refreshClock, 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const loadData = useCallback(async () => {
     if (!supabase) return;
     setBusy(true);
     setError('');
     try {
-      const [categoryResult, productResult, orderResult, discountResult, feedbackResult] = await Promise.all([
+      const [categoryResult, productResult, orderResult, discountResult, feedbackResult, campaignResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
-        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
         supabase.from('feedback_submissions').select('id,name,email,rating,category,message,created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('promotion_campaigns').select('id,name,description,discount_percent,starts_at,ends_at,banner_image_url,is_active').order('created_at', { ascending: false }).limit(50),
       ]);
-      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error || feedbackResult.error) {
+      if (categoryResult.error || productResult.error || orderResult.error || discountResult.error || feedbackResult.error || campaignResult.error) {
         setError('Unable to load store data. Check the administrator permissions and try again.');
       } else {
         setCategories((categoryResult.data ?? []) as Category[]);
@@ -95,6 +116,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         setOrders((orderResult.data ?? []) as unknown as OrderRow[]);
         setDiscounts((discountResult.data ?? []) as DiscountRow[]);
         setFeedbacks((feedbackResult.data ?? []) as FeedbackRow[]);
+        setCampaigns((campaignResult.data ?? []) as CampaignRow[]);
       }
     } catch {
       setError('A connection problem prevented store data from loading. Please try again.');
@@ -234,6 +256,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setOrders([]);
       setDiscounts([]);
       setFeedbacks([]);
+      setCampaigns([]);
+      setCampaignDraft(emptyCampaign);
+      setEditingCampaignId(null);
       setFeedbackSearch('');
       setFeedbackCategory('all');
       setDraft(emptyDraft);
@@ -292,6 +317,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setDraft({
       name: product.name, category_id: product.category_id ?? '', description: product.description,
       image_url: product.image_url ?? '', price_ugx: String(product.price_ugx),
+      compare_at_price_ugx: product.compare_at_price_ugx === null ? '' : String(product.compare_at_price_ugx),
       stock_quantity: String(product.stock_quantity), is_active: product.is_active, is_featured: product.is_featured,
     });
     setError('');
@@ -301,7 +327,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     if (!supabase) return;
     const price = Number(draft.price_ugx), stock = Number(draft.stock_quantity);
-    if (!draft.name.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0) {
+    const compareAt = draft.compare_at_price_ugx.trim() ? Number(draft.compare_at_price_ugx) : null;
+    if (!draft.name.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0
+      || (compareAt !== null && (!Number.isSafeInteger(compareAt) || compareAt <= price))) {
       setError('Enter a product name, a valid whole-number UGX price and a stock quantity of zero or more.');
       return;
     }
@@ -316,7 +344,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       const values = {
         name: draft.name.trim(), slug, category_id: draft.category_id || null,
         description: draft.description.trim(), image_url: draft.image_url.trim() || null,
-        price_ugx: price, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
+        price_ugx: price, compare_at_price_ugx: compareAt, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
       };
       const result = editingId
         ? await supabase.from('products').update(values).eq('id', editingId)
@@ -417,6 +445,54 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  function editCampaign(campaign: CampaignRow) {
+    setEditingCampaignId(campaign.id);
+    setCampaignDraft({ name: campaign.name, description: campaign.description, discount_percent: String(campaign.discount_percent), starts_at: formatKampalaInput(campaign.starts_at), ends_at: formatKampalaInput(campaign.ends_at), banner_image_url: campaign.banner_image_url ?? '' });
+    setError('');
+  }
+
+  async function saveCampaign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    const percent = Number(campaignDraft.discount_percent);
+    const start = parseKampalaInput(campaignDraft.starts_at);
+    const end = parseKampalaInput(campaignDraft.ends_at);
+    if (campaignDraft.name.trim().length < 3 || !Number.isInteger(percent) || percent < 1 || percent > 90 || !campaignDraft.starts_at || !campaignDraft.ends_at || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      setError('Enter a campaign name, a discount from 1–90%, and a valid start and end time.');
+      return;
+    }
+    const overlaps = campaigns.some((campaign) => campaign.is_active && campaign.id !== editingCampaignId
+      && start.getTime() < new Date(campaign.ends_at).getTime()
+      && end.getTime() > new Date(campaign.starts_at).getTime());
+    if (overlaps) { setError('This campaign overlaps another active or scheduled campaign. Pause or reschedule the other campaign first.'); return; }
+    setBusy(true); setError('');
+    try {
+      const values = { name: campaignDraft.name.trim(), description: campaignDraft.description.trim(), discount_percent: percent, starts_at: start.toISOString(), ends_at: end.toISOString(), banner_image_url: campaignDraft.banner_image_url.trim() || null, is_active: true };
+      const result = editingCampaignId ? await supabase.from('promotion_campaigns').update(values).eq('id', editingCampaignId) : await supabase.from('promotion_campaigns').insert(values);
+      if (result.error) { setError('Could not save the campaign. Check the dates and administrator permissions.'); return; }
+      setCampaignDraft(emptyCampaign); setEditingCampaignId(null); setNotice(editingCampaignId ? 'Campaign updated.' : 'Campaign scheduled.');
+      await loadData();
+    } catch { setError('A connection problem prevented the campaign from being saved.'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleCampaign(campaign: CampaignRow) {
+    if (!supabase) return;
+    if (!campaign.is_active) {
+      const overlaps = campaigns.some((other) => other.id !== campaign.id && other.is_active
+        && new Date(campaign.starts_at).getTime() < new Date(other.ends_at).getTime()
+        && new Date(campaign.ends_at).getTime() > new Date(other.starts_at).getTime());
+      if (overlaps) { setError('This campaign overlaps another active or scheduled campaign. Pause or reschedule the other campaign first.'); return; }
+    }
+    setBusy(true); setError('');
+    try {
+      const { error: updateError } = await supabase.from('promotion_campaigns').update({ is_active: !campaign.is_active }).eq('id', campaign.id);
+      if (updateError) setError('Could not update the campaign.');
+      else { setNotice(campaign.is_active ? 'Campaign paused.' : 'Campaign activated.'); await loadData(); }
+    } catch { setError('A connection problem prevented the campaign from being updated.'); }
+    finally { setBusy(false); }
+  }
+
   async function updateOrderStatus(order: OrderRow, status: OrderStatus) {
     if (!supabase) return;
     if (status === 'cancelled' && !window.confirm('Cancel this order? Its reserved stock will be returned to inventory.')) return;
@@ -480,7 +556,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
               <label>Product name<input required value={draft.name} onChange={(e) => setDraft({...draft,name:e.target.value})}/></label>
               <label>Category<select value={draft.category_id} onChange={(e) => setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label>Description<textarea rows={3} value={draft.description} onChange={(e) => setDraft({...draft,description:e.target.value})}/></label>
-              <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Stock quantity<input type="number" min="0" step="1" required value={draft.stock_quantity} onChange={(e) => setDraft({...draft,stock_quantity:e.target.value})}/></label></div>
+              <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Original price (optional)<input type="number" min="1" step="1" value={draft.compare_at_price_ugx} onChange={(e) => setDraft({...draft,compare_at_price_ugx:e.target.value})}/></label></div>
+              <p className="admin-muted">For a package or gift set, add it as its own product with its package price and package stock. The original price can show the value customers save.</p>
+              <div className="admin-form-row"><label>Stock quantity<input type="number" min="0" step="1" required value={draft.stock_quantity} onChange={(e) => setDraft({...draft,stock_quantity:e.target.value})}/></label></div>
               <label>Product image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void uploadImage(e.target.files?.[0])}/></label>
               {draft.image_url && <img className="admin-image-preview" src={draft.image_url} alt="Product preview"/>}
               <label className="admin-check"><input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({...draft,is_active:e.target.checked})}/> Visible in storefront</label>
@@ -493,13 +571,33 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             {busy && <p className="admin-muted">Saving or loading…</p>}
             <div className="admin-product-list">{products.map((product) => <article className="admin-product" key={product.id}>
               {product.image_url ? <img src={product.image_url} alt=""/> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
-              <div className="admin-product-copy"><strong>{product.name}</strong><span>{formatUGX(product.price_ugx)} · Stock {product.stock_quantity}</span><small>{product.is_active ? 'Visible' : 'Hidden'}{product.is_featured ? ' · Featured' : ''}</small></div>
+              <div className="admin-product-copy"><strong>{product.name}</strong><span>{formatUGX(product.price_ugx)}{product.compare_at_price_ugx ? ` · Was ${formatUGX(product.compare_at_price_ugx)}` : ''} · Stock {product.stock_quantity}</span><small>{product.is_active ? 'Visible' : 'Hidden'}{product.is_featured ? ' · Featured' : ''}</small></div>
               <button className="admin-icon-button" aria-label={`Edit ${product.name}`} onClick={() => editProduct(product)}><Save size={16}/></button>
               <button className="admin-icon-button danger" aria-label={`Delete ${product.name}`} onClick={() => void deleteProduct(product)}><Trash2 size={16}/></button>
             </article>)}
             {products.length === 0 && !busy && <p className="admin-muted">No products yet. Add a category and your first product to begin.</p>}</div>
           </section>
         </div>
+
+        <section className="admin-card admin-campaign-card">
+          <div className="admin-orders-heading"><div><h3>{editingCampaignId ? 'Edit campaign' : 'Promotions & campaigns'} <span>({campaigns.length})</span></h3><p>Schedule storewide percentage promotions. Customers see discounted prices and a live countdown during the campaign.</p></div></div>
+          <form className="admin-form admin-discount-form" onSubmit={saveCampaign}>
+            <label>Campaign name<input required minLength={3} maxLength={100} value={campaignDraft.name} onChange={(event) => setCampaignDraft({...campaignDraft, name: event.target.value})} placeholder="Black Thursday, Layisi Week, Christmas Bonanza"/></label>
+            <label>Campaign message<input maxLength={500} value={campaignDraft.description} onChange={(event) => setCampaignDraft({...campaignDraft, description: event.target.value})} placeholder="A little more love, for less."/></label>
+            <label>Storewide discount (%)<input type="number" min="1" max="90" step="1" required value={campaignDraft.discount_percent} onChange={(event) => setCampaignDraft({...campaignDraft, discount_percent: event.target.value})}/></label>
+            <div className="admin-form-row">
+              <label>Starts (Kampala time)<input type="datetime-local" required value={campaignDraft.starts_at} onChange={(event) => setCampaignDraft({...campaignDraft, starts_at: event.target.value})}/></label>
+              <label>Ends (Kampala time)<input type="datetime-local" required value={campaignDraft.ends_at} onChange={(event) => setCampaignDraft({...campaignDraft, ends_at: event.target.value})}/></label>
+            </div>
+            <label>Campaign banner image URL (optional)<input type="url" maxLength={2000} value={campaignDraft.banner_image_url} onChange={(event) => setCampaignDraft({...campaignDraft, banner_image_url: event.target.value})} placeholder="https://…"/></label>
+            <div className="admin-actions"><button className="primary-button" type="submit" disabled={busy}><Save size={15}/>{editingCampaignId ? 'Save campaign' : 'Schedule campaign'}</button>{editingCampaignId && <button type="button" className="admin-secondary" onClick={() => { setEditingCampaignId(null); setCampaignDraft(emptyCampaign); }}>Cancel edit</button>}</div>
+          </form>
+          <div className="admin-discount-list">{campaigns.map((campaign) => {
+            const start = new Date(campaign.starts_at).getTime(), end = new Date(campaign.ends_at).getTime();
+            const status = !campaign.is_active ? 'Paused' : campaignNow < start ? 'Scheduled' : campaignNow < end ? 'Live' : 'Ended';
+            return <article className="admin-discount" key={campaign.id}><div className="admin-discount-copy"><strong>{campaign.name}</strong><span>{campaign.discount_percent}% off storewide</span><small>{new Date(campaign.starts_at).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })} – {new Date(campaign.ends_at).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })} · {status}</small></div><button className="admin-secondary" type="button" disabled={busy} onClick={() => editCampaign(campaign)}>Edit</button><button className="admin-secondary" type="button" disabled={busy} onClick={() => void toggleCampaign(campaign)}>{campaign.is_active ? 'Pause' : 'Activate'}</button></article>;
+          })}{campaigns.length === 0 && <p className="admin-muted">No campaigns yet. Schedule the first promotion above.</p>}</div>
+        </section>
 
         <section className="admin-card admin-discounts-card">
           <div className="admin-orders-heading"><div><h3>{editingDiscountId ? 'Edit discount' : 'Discounts'} <span>({discounts.length})</span></h3><p>Discounts are checked and applied transactionally at checkout.</p></div></div>

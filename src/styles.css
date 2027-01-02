@@ -173,3 +173,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .admin-feedback-category{justify-self:start;padding:5px 8px;background:var(--cream);color:var(--wine);font-size:9px;font-weight:600}
 .admin-feedback-item p{margin:0;color:var(--ink);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.admin-feedback-filters{grid-template-columns:1fr}.admin-feedback-top{flex-direction:column;gap:6px}}
+
+
+/* Scheduled campaign banner and customer-facing sale prices */
+.promotion-banner{max-width:1320px;margin:0 auto;padding:28px 7%;display:flex;align-items:center;justify-content:space-between;gap:28px;background:linear-gradient(110deg,#4d102b,#842849);background-size:cover;background-position:center;color:#fff}
+.promotion-copy{min-width:0}.promotion-eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:#f0cf9b;font-size:9px;letter-spacing:.16em;font-weight:700}
+.promotion-copy h2{margin:0 0 6px;font:500 clamp(25px,3vw,38px)/1.15 'Playfair Display',serif;color:#fff}
+.promotion-copy>p:last-child{margin:0;color:#f8e7ed;font-size:11px;line-height:1.6}
+.promotion-timer{flex:0 0 auto;display:grid;gap:9px}.promotion-timer>span{display:flex;align-items:center;gap:7px;color:#f0cf9b;font-size:9px;letter-spacing:.13em;font-weight:700}
+.promotion-time-units{display:flex;gap:8px}.promotion-time-units>div{min-width:54px;padding:8px 7px;display:grid;gap:3px;text-align:center;background:#ffffff1c;border:1px solid #ffffff30;border-radius:5px}
+.promotion-time-units strong{font-size:20px;font-variant-numeric:tabular-nums;color:#fff}.promotion-time-units small{font-size:8px;color:#f8e7ed}
+.product-sale-tag{position:absolute;top:12px;left:12px;z-index:1;padding:7px 9px;background:#a72e4b;color:white;font-size:9px;letter-spacing:.04em;font-weight:700;border-radius:3px}
+.product-price-stack{display:flex;flex-direction:column;gap:4px;min-width:0}.product-price-stack strong{font-size:12px;color:var(--wine)}.product-price-stack del{font-size:10px;color:var(--muted);font-weight:400}
+.product-detail-price-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}.product-detail-price-wrap .product-detail-price{margin:0}.product-detail-price-wrap del{font-size:13px;color:var(--muted)}
+@media(max-width:640px){.promotion-banner{margin:0;padding:23px 6%;display:grid;gap:18px}.promotion-timer{width:100%}.promotion-time-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.promotion-time-units>div{min-width:0}.promotion-time-units strong{font-size:18px}}
