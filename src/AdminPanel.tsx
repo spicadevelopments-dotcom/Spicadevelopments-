@@ -472,6 +472,12 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   async function toggleCampaign(campaign: CampaignRow) {
     if (!supabase) return;
+    if (!campaign.is_active) {
+      const overlaps = campaigns.some((other) => other.id !== campaign.id && other.is_active
+        && new Date(campaign.starts_at).getTime() < new Date(other.ends_at).getTime()
+        && new Date(campaign.ends_at).getTime() > new Date(other.starts_at).getTime());
+      if (overlaps) { setError('This campaign overlaps another active or scheduled campaign. Pause or reschedule the other campaign first.'); return; }
+    }
     setBusy(true); setError('');
     try {
       const { error: updateError } = await supabase.from('promotion_campaigns').update({ is_active: !campaign.is_active }).eq('id', campaign.id);
