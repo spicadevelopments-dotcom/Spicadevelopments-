@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -8,6 +8,7 @@ type InstallPromptEvent = Event & {
 export default function PWAControls() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [installed, setInstalled] = useState(false);
 
@@ -51,6 +52,7 @@ export default function PWAControls() {
     void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       .then(async (nextRegistration) => {
         if (!active) return;
+        registrationRef.current = nextRegistration;
         setRegistration(nextRegistration);
         if (nextRegistration.waiting) setUpdateAvailable(true);
 
@@ -72,7 +74,7 @@ export default function PWAControls() {
       });
 
     const checkForUpdates = () => {
-      if (document.visibilityState === 'visible') void registration?.update();
+      if (document.visibilityState === 'visible') void registrationRef.current?.update();
     };
     window.addEventListener('focus', checkForUpdates);
     document.addEventListener('visibilitychange', checkForUpdates);
@@ -85,7 +87,7 @@ export default function PWAControls() {
       document.removeEventListener('visibilitychange', checkForUpdates);
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
     };
-  }, [registration]);
+  }, []);
 
   async function installApp() {
     if (!installPrompt) return;
