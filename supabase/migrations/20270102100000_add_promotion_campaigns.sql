@@ -163,7 +163,7 @@ begin
     v_discount_amount := v_campaign_discount;
   end if;
   v_total := greatest(0, v_subtotal - v_discount_amount);
-  if p_expected_amount is null or p_expected_amount <> case when nullif(trim(coalesce(p_discount_code, '')), '') is null then v_total else v_subtotal end then
+  if p_expected_amount is null or p_expected_amount <> (case when nullif(trim(coalesce(p_discount_code, '')), '') is null then v_total else v_subtotal end) then
     raise exception using errcode = 'P0001', message = 'Prices changed while you were shopping. Refresh your cart and review the updated total.';
   end if;
   insert into public.orders (
