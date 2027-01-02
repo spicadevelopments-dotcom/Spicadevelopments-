@@ -42,6 +42,14 @@ jobs:
             expected.delete(icon.sizes);
           }
           if (expected.size) throw new Error('Missing required PWA icon sizes: ' + [...expected].join(', '));
+          const controls = fs.readFileSync('src/PWAControls.tsx', 'utf8');
+          const worker = fs.readFileSync('public/sw.js', 'utf8');
+          for (const marker of ['beforeinstallprompt', 'SKIP_WAITING', 'registrationRef.current?.update']) {
+            if (!controls.includes(marker)) throw new Error('Missing PWA control: ' + marker);
+          }
+          if (!worker.includes("event.data?.type === 'SKIP_WAITING'") || !worker.includes('self.skipWaiting()')) {
+            throw new Error('Service worker must support user-approved updates');
+          }
           NODE
       - name: Validate private checkout RLS migration
         run: |
