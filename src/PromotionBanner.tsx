@@ -12,7 +12,7 @@ function remaining(end: string, now: number) {
 
 export default function PromotionBanner() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -24,6 +24,7 @@ export default function PromotionBanner() {
         .gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (active) setCampaign(error ? null : data as Campaign | null);
     };
+    setNow(Date.now());
     void load();
     const refresh = window.setInterval(() => void load(), 60_000);
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
@@ -32,6 +33,7 @@ export default function PromotionBanner() {
 
   if (!campaign) return null;
   const time = remaining(campaign.ends_at, now);
+  if (time.days + time.hours + time.minutes + time.seconds === 0) return null;
   return <section className="promotion-banner" aria-label={campaign.name} style={campaign.banner_image_url ? { backgroundImage: `linear-gradient(90deg,rgba(47,13,29,.91),rgba(47,13,29,.55)),url("${campaign.banner_image_url}")` } : undefined}>
     <div className="promotion-copy"><p className="promotion-eyebrow"><Sparkles size={14}/> LIMITED-TIME BEAUTY EVENT</p><h2>{campaign.name}</h2><p>{campaign.description || `Enjoy ${campaign.discount_percent}% off storewide while the promotion lasts.`}</p></div>
     <div className="promotion-timer"><span><Clock size={14}/> OFFER ENDS IN</span><div className="promotion-time-units">{[{ value: time.days, label: 'Days' }, { value: time.hours, label: 'Hours' }, { value: time.minutes, label: 'Minutes' }, { value: time.seconds, label: 'Seconds' }].map((unit) => <div key={unit.label}><strong>{String(unit.value).padStart(2, '0')}</strong><small>{unit.label}</small></div>)}</div></div>
