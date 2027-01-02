@@ -50,6 +50,7 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
           },
           items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
           discount_code: discountCode.trim() || null,
+          expected_amount_ugx: displayedSubtotal,
         },
       });
       if (requestError || !data?.order?.order_id) {
