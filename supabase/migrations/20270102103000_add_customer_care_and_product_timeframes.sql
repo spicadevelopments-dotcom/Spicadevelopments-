@@ -4,7 +4,7 @@ alter table public.feedback_submissions
   add column if not exists product_id uuid references public.products(id) on delete set null,
   add column if not exists status text not null default 'new',
   add column if not exists owner_reply text,
-  add column if not exists owner_replied_at timestamptz;
+  add column if not exists owner_reply_saved_at timestamptz;
 
 alter table public.feedback_submissions
   add constraint feedback_submissions_phone_length check (phone is null or char_length(phone) <= 40),
@@ -27,7 +27,7 @@ with check (
   and submission_type in ('feedback', 'private_question', 'product_comment')
   and status = 'new'
   and owner_reply is null
-  and owner_replied_at is null
+  and owner_reply_saved_at is null
   and (submission_type <> 'product_comment' or product_id is not null)
   and (submission_type <> 'private_question' or (email is not null or phone is not null))
 );
