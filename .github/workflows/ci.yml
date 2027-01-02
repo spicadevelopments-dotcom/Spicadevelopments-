@@ -26,7 +26,45 @@ jobs:
       - name: Validate PWA assets
         run: |
           node --check public/sw.js
-          node --input-type=commonjs -e "JSON.parse(require('node:fs').readFileSync('public/manifest.webmanifest', 'utf8'))"
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
+          const expected = new Set(['192x192', '512x512']);
+          if (!Array.isArray(manifest.icons)) throw new Error('PWA manifest icons must be an array');
+          for (const icon of manifest.icons) {
+            if (typeof icon.src !== 'string' || !icon.src.startsWith('/icons/')) throw new Error('PWA icon path must be a local /icons/ path');
+            const file = 'public' + icon.src;
+            if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
+            const svg = fs.readFileSync(file, 'utf8');
+            if (!/<svg\b/.test(svg)) throw new Error('PWA icon is not valid SVG: ' + file);
+            if (!icon.sizes || !expected.has(icon.sizes)) throw new Error('Unexpected PWA icon size: ' + icon.sizes);
+            if (icon.type !== 'image/svg+xml') throw new Error('PWA icon MIME type must be image/svg+xml');
+            expected.delete(icon.sizes);
+          }
+          if (expected.size) throw new Error('Missing required PWA icon sizes: ' + [...expected].join(', '));
+          const controls = fs.readFileSync('src/PWAControls.tsx', 'utf8');
+          const worker = fs.readFileSync('public/sw.js', 'utf8');
+          for (const marker of ['beforeinstallprompt', 'SKIP_WAITING', 'registrationRef.current?.update']) {
+            if (!controls.includes(marker)) throw new Error('Missing PWA control: ' + marker);
+          }
+          if (!worker.includes("event.data?.type === 'SKIP_WAITING'") || !worker.includes('self.skipWaiting()')) {
+            throw new Error('Service worker must support user-approved updates');
+          }
+          NODE
+      - name: Validate private checkout RLS migration
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const path = 'supabase/migrations/20270102110000_enable_private_checkout_rls.sql';
+          const sql = fs.readFileSync(path, 'utf8').toLowerCase();
+          for (const table of ['private.guest_order_access', 'private.checkout_rate_limits']) {
+            if (!sql.includes('alter table ' + table + ' enable row level security;')) {
+              throw new Error('Missing RLS enablement for ' + table);
+            }
+          }
+          if (sql.includes('force row level security')) throw new Error('FORCE RLS would block postgres-owned SECURITY DEFINER functions');
+          if (/create\s+policy/i.test(sql)) throw new Error('Private checkout tables must not receive browser-access policies');
+          NODE
       - name: Run tests
         run: npm test
       - name: Lint

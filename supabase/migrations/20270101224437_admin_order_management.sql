@@ -51,3 +51,4 @@ create trigger orders_restore_stock_after_cancel
 
 revoke all on function private.prevent_cancelled_order_reopen() from public, anon, authenticated, service_role;
 revoke all on function private.restore_stock_after_order_cancel() from public, anon, authenticated, service_role;
+

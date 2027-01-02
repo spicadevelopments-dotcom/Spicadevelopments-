@@ -23,16 +23,23 @@ export default function OrderLookup({ onClose }: { onClose: () => void }) {
   async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) { setError('Order tracking is not available right now.'); return; }
-    setBusy(true); setError(''); setOrder(null);
-    const { data, error: requestError } = await supabase.functions.invoke('store-checkout', {
-      body: { action: 'lookup', order_id: orderId.trim(), access_token: accessToken.trim() },
-    });
-    setBusy(false);
-    if (requestError || !data?.order) {
-      setError(data?.error || 'We could not find that order. Check the reference and access code.');
-      return;
+    setBusy(true);
+    setError('');
+    setOrder(null);
+    try {
+      const { data, error: requestError } = await supabase.functions.invoke('store-checkout', {
+        body: { action: 'lookup', order_id: orderId.trim(), access_token: accessToken.trim() },
+      });
+      if (requestError || !data?.order) {
+        setError(data?.error || 'We could not find that order. Check the reference and access code.');
+        return;
+      }
+      setOrder(data.order as OrderResult);
+    } catch {
+      setError('A connection problem prevented order tracking. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    setOrder(data.order as OrderResult);
   }
 
   return <div className="checkout-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>

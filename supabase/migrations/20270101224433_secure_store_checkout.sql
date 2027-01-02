@@ -287,3 +287,4 @@ $$;
 
 revoke all on function public.consume_checkout_rate_limit(text) from public, anon, authenticated;
 grant execute on function public.consume_checkout_rate_limit(text) to service_role;
+
