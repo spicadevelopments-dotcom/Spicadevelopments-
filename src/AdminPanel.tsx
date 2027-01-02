@@ -48,7 +48,8 @@ const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('spicadevelopments@gmail.com');
   const [password, setPassword] = useState('');
-  const [resetMode, setResetMode] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery');
+  const [recoverySession] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery');
+  const [forgotMode, setForgotMode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [signedIn, setSignedIn] = useState(false);
@@ -95,7 +96,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let active = true;
     async function checkSession() {
-      if (resetMode) { setChecking(false); return; }
+      if (recoverySession) { setChecking(false); return; }
       if (!supabase) {
         setError('Connect the Supabase project before using owner tools.');
         setChecking(false);
@@ -121,7 +122,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     }
     void checkSession();
     return () => { active = false; };
-  }, [loadData, resetMode]);
+  }, [loadData, recoverySession]);
 
   async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -146,7 +147,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     else {
       await supabase.auth.signOut();
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      setNewPassword(''); setConfirmPassword(''); setResetMode(false);
+      setNewPassword(''); setConfirmPassword('');
       setNotice('Password updated. Sign in with your new password.');
     }
     setBusy(false);
@@ -343,22 +344,22 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         <div><p className="eyebrow">SUPER LOVE BEAUTY SERVICES</p><h2>Store administration</h2></div>
         <button className="icon-button" onClick={onClose} aria-label="Close administration"><X/></button>
       </header>
-      {checking ? <p className="admin-message">Checking administrator access…</p> : resetMode ? <form className="admin-login" onSubmit={saveNewPassword}>
+      {checking ? <p className="admin-message">Checking administrator access…</p> : recoverySession ? <form className="admin-login" onSubmit={saveNewPassword}>
         <h3>Set a new password</h3><p>Choose a new password for your owner account.</p>
         <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)}/></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
-      </form> : !signedIn ? <>{resetMode === false && <form className="admin-login" onSubmit={signIn}>
+      </form> : !signedIn ? <>{!forgotMode && <form className="admin-login" onSubmit={signIn}>
         <h3>Owner sign in</h3><p>Use the owner account provisioned in Supabase Auth.</p>
         <label>Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)}/></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
-        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setError(''); setNotice(''); setResetMode(true); }}>Forgot password?</button>
-      </form>}{resetMode && <form className="admin-login" onSubmit={requestPasswordReset}>
+        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setError(''); setNotice(''); setForgotMode(true); }}>Forgot password?</button>
+      </form>}{forgotMode && <form className="admin-login" onSubmit={requestPasswordReset}>
         <h3>Reset your password</h3><p>Enter your owner account email and we’ll send a secure reset link if the account exists.</p>
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
-        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setResetMode(false); setError(''); setNotice(''); }}>Back to sign in</button>
+        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setForgotMode(false); setError(''); setNotice(''); }}>Back to sign in</button>
       </form>}</> : <>
         <div className="admin-toolbar"><p>Signed in as the store administrator. Product changes are protected by database policies.</p><button className="admin-secondary" onClick={() => void signOut()}><LogOut size={15}/> Sign out</button></div>
         <div className="admin-columns">
