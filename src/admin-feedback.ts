@@ -13,7 +13,7 @@ export type FeedbackRow = {
   product_id?: string | null;
   status?: 'new' | 'in_review' | 'answered' | 'resolved';
   owner_reply?: string | null;
-  owner_replied_at?: string | null;
+  owner_reply_saved_at?: string | null;
 };
 
 export const feedbackCategoryLabels: Record<FeedbackCategory, string> = {
