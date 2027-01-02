@@ -32,11 +32,13 @@ with check (
   and (submission_type <> 'private_question' or (email is not null or phone is not null))
 );
 
+revoke update on public.feedback_submissions from anon;
+grant update on public.feedback_submissions to authenticated;
 drop policy if exists "Store admins can update customer care" on public.feedback_submissions;
 create policy "Store admins can update customer care"
 on public.feedback_submissions for update to authenticated
-using ((select auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin')
-with check ((select auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin');
+using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
 alter table public.products
   add column if not exists expected_timeframe text,
