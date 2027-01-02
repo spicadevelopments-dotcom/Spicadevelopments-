@@ -174,6 +174,23 @@ export default function App() {
           <p>Browse the collection, discover products and learn what is available. When you find something you love, you can add it to your bag and place an order.</p>
           <a href="#shop" className="showcase-text-link">Discover the collection <ArrowRight size={16}/></a>
         </section>
+        <section className="guided-discovery section-wrap" aria-labelledby="guided-discovery-title">
+          <div className="guided-discovery-heading">
+            <p className="eyebrow">FIND YOUR STARTING POINT</p>
+            <h2 id="guided-discovery-title">What would you like to <em>explore?</em></h2>
+            <p>Choose an area of the collection to see products currently listed by Super Love Beauty. These are browsing categories, not medical recommendations or promises of results.</p>
+          </div>
+          <div className="guided-discovery-grid">
+            {categories.filter((item) => item !== 'All products').map((item) => (
+              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                <span className="guided-discovery-icon" aria-hidden="true">{item.slice(0, 1).toUpperCase()}</span>
+                <span className="guided-discovery-card-copy"><strong>{item}</strong><small>Explore {products.filter((product) => product.category === item).length} listed {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small></span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <p className="guided-discovery-trust"><strong>Want to know more before buying?</strong> Ask the store about a product’s ingredients, manufacturer directions, suitability and the evidence behind any advertised benefits. Product results can vary, and no outcome is guaranteed.</p>
+        </section>
         <section className="category-discovery section-wrap" aria-labelledby="category-title">
           <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
           <div className="category-discovery-grid">
