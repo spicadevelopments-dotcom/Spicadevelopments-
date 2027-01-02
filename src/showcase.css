@@ -47,3 +47,43 @@
 .admin-feedback-actions select{padding:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}
 .admin-feedback-actions a{display:inline-flex;align-items:center;text-decoration:none}
 @media(max-width:640px){.customer-care-launcher{right:12px;bottom:126px}.customer-care-private{padding:10px 12px}.admin-feedback-actions{align-items:stretch}.admin-feedback-actions>*{flex:1 1 auto}}
+
+/* Contact tab: verified contact routes, store location and private enquiry entry point. */
+.contact-page{padding-top:clamp(3rem,6vw,5rem);padding-bottom:clamp(3rem,6vw,5rem)}
+.contact-page-heading{max-width:680px;margin:0 auto 2.4rem;text-align:center}
+.contact-page-heading h2{margin:.7rem 0 1rem;color:var(--wine);font-size:clamp(2.4rem,5vw,4rem);line-height:1.08;letter-spacing:-.045em}
+.contact-page-heading h2 em{color:var(--rose);font-style:normal}
+.contact-page-heading>p:last-child{max-width:540px;margin:0 auto;color:var(--muted);font-size:14px;line-height:1.8}
+.contact-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.contact-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:250px;padding:26px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.contact-card-primary{background:var(--wine);border-color:var(--wine);color:#fff}
+.contact-card-icon{display:grid;place-items:center;width:46px;height:46px;margin-bottom:18px;border-radius:50%;background:#f7e9ed;color:var(--wine)}
+.contact-card-primary .contact-card-icon{background:#ffffff20;color:#fff}
+.contact-card .eyebrow{margin:0 0 7px;font-size:9px}
+.contact-card-primary .eyebrow{color:#f0cf9b}
+.contact-card h3{margin:0 0 9px;color:var(--wine);font-size:clamp(19px,2.2vw,24px);letter-spacing:-.025em}
+.contact-card-primary h3{color:#fff}
+.contact-card>p:not(.eyebrow){margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.75}
+.contact-card-primary>p:not(.eyebrow){color:#f8e7ed}
+.contact-action{display:inline-flex;align-items:center;gap:9px;margin-top:auto;color:var(--wine);font-size:12px;font-weight:700;text-decoration:none}
+.contact-action:hover{text-decoration:underline;text-underline-offset:4px}
+.contact-action-light{color:#fff}
+.contact-detail-note{margin-top:auto;color:var(--muted);font-size:11px;font-weight:650}
+.contact-enquiry{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:20px;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.contact-enquiry>div{max-width:540px}
+.contact-enquiry .eyebrow{margin:0 0 7px}
+.contact-enquiry h3{margin:0 0 7px;color:var(--wine);font-size:20px}
+.contact-enquiry p:last-child{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+.contact-enquiry .primary-button{flex:0 0 auto;white-space:nowrap}
+.contact-email-note{margin:14px 0 0;color:var(--muted);font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:640px){
+ .contact-page{padding-top:2.8rem;padding-bottom:3rem}
+ .contact-page-heading{margin-bottom:1.7rem;text-align:left}
+ .contact-page-heading h2{font-size:2.55rem}
+ .contact-page-heading>p:last-child{font-size:12px}
+ .contact-card-grid{grid-template-columns:1fr;gap:11px}
+ .contact-card{min-height:0;padding:21px}
+ .contact-card-icon{width:40px;height:40px;margin-bottom:13px}
+ .contact-enquiry{align-items:stretch;flex-direction:column;padding:20px;gap:15px}
+ .contact-enquiry .primary-button{width:100%;white-space:normal}
+}
