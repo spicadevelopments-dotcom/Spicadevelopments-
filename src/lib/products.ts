@@ -47,6 +47,6 @@ export async function fetchActiveProducts(): Promise<Product[]> {
     if (!campaign) return product;
     const percent = Number(campaign.discount_percent);
     const original = product.price;
-    return { ...product, price: Math.floor(original * (100 - percent) / 100), compareAtPrice: original, discountPercent: percent };
+    return { ...product, price: Math.floor(original * (100 - percent) / 100), compareAtPrice: original, discountPercent: percent, campaignDiscountPercent: percent };
   });
 }
