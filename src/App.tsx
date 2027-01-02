@@ -51,7 +51,6 @@ export default function App() {
       if (sort === 'price-low') return left.price - right.price;
       if (sort === 'price-high') return right.price - left.price;
       if (sort === 'name') return left.name.localeCompare(right.name);
-      if (sort === 'newest') return 0;
       return Number(Boolean(right.featured)) - Number(Boolean(left.featured));
     });
   }, [products, category, search, sort]);
@@ -131,7 +130,7 @@ export default function App() {
           <div className="section-heading"><div><p className="eyebrow">THE BEAUTY EDIT</p><h2>Find your <em>favourite</em></h2></div><p>Little luxuries for your everyday glow.</p></div>
           <div className="shop-toolbar">
             <div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div>
-            <label className="sort-control">Sort by <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="newest">Recently added</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name</option></select></label>
+            <label className="sort-control">Sort by <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name</option></select></label>
           </div>
           <label className="mobile-catalog-search"><Search size={17}/><input aria-label="Search the collection" placeholder="Search products and categories..." value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={16}/></button>}</label>
           <p className="catalog-result-count" aria-live="polite">Showing {filtered.length} of {products.length} products</p>
