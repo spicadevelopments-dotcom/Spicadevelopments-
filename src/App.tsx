@@ -19,15 +19,47 @@ export default function App() {
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    try {
+      const saved = localStorage.getItem('slb-cart-v1');
+      if (!saved) return [];
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((line): line is CartLine =>
+        typeof line === 'object' && line !== null &&
+        'product' in line && typeof line.product === 'object' && line.product !== null &&
+        'id' in line.product && typeof line.product.id === 'string' &&
+        'name' in line.product && typeof line.product.name === 'string' &&
+        'category' in line.product && typeof line.product.category === 'string' &&
+        'price' in line.product && typeof line.product.price === 'number' && Number.isFinite(line.product.price) &&
+        'description' in line.product && typeof line.product.description === 'string' &&
+        'image' in line.product && typeof line.product.image === 'string' &&
+        'quantity' in line && typeof line.quantity === 'number' && Number.isInteger(line.quantity) &&
+        line.quantity > 0 && line.quantity <= MAX_PRODUCT_QUANTITY
+      ).slice(0, MAX_CART_LINES);
+    } catch { return []; }
+  });
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [wishlist, setWishlist] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('slb-wishlist-v1');
+      if (!saved) return [];
+      const parsed: unknown = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 500) : [];
+    } catch { return []; }
+  });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
+  useEffect(() => {
+    try { localStorage.setItem('slb-cart-v1', JSON.stringify(cart)); } catch { /* Keep in-memory cart usable when storage is unavailable. */ }
+  }, [cart]);
+  useEffect(() => {
+    try { localStorage.setItem('slb-wishlist-v1', JSON.stringify(wishlist)); } catch { /* Keep in-memory wishlist usable when storage is unavailable. */ }
+  }, [wishlist]);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
