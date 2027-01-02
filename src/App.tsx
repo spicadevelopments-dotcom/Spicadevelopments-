@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Clock3, Heart, MapPin, Menu, MessageCircle, Minus, Navigation, Phone, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
 import { isSupabaseConfigured } from './lib/supabase';
@@ -276,7 +276,17 @@ export default function App() {
         <section className="story-section"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
           </section>
           <section className="tab-panel" id="contact" aria-label="Contact">
-        <section className="contact-section section-wrap"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
+        <section className="contact-page section-wrap" aria-labelledby="contact-title">
+          <div className="contact-page-heading"><p className="eyebrow">WE ARE HERE TO HELP</p><h2 id="contact-title">Let's make it<br/><em>easy to reach us.</em></h2><p>Questions about a product, an order or visiting the store? Choose the contact method that works best for you.</p></div>
+          <div className="contact-card-grid">
+            <article className="contact-card contact-card-primary"><span className="contact-card-icon"><MessageCircle size={22}/></span><p className="eyebrow">QUICK RESPONSE</p><h3>Chat with us on WhatsApp</h3><p>Send the store a message about products, availability or your order.</p><a className="contact-action contact-action-light" href="https://wa.me/256703294413?text=Hello%20Super%20Love%20Beauty%2C%20I%20have%20an%20enquiry." target="_blank" rel="noreferrer">Message on WhatsApp <ArrowRight size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><Phone size={22}/></span><p className="eyebrow">CALL THE STORE</p><h3>Speak to our team</h3><p>Call us directly if you would prefer to talk.</p><a className="contact-action" href="tel:+256741400500">0741 400 500 <ArrowRight size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><MapPin size={22}/></span><p className="eyebrow">FIND THE STORE</p><h3>Visit Super Love Beauty</h3><p>Kisenyi Tax Park, opposite Gwanda Mall.</p><a className="contact-action" href="https://www.google.com/maps/search/?api=1&query=Kisenyi%20Tax%20Park%2C%20opposite%20Gwanda%20Mall%2C%20Kampala%2C%20Uganda" target="_blank" rel="noreferrer">Get directions <Navigation size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><Clock3 size={22}/></span><p className="eyebrow">WHEN TO VISIT</p><h3>Opening hours</h3><p>Hours have not yet been confirmed. Please call or WhatsApp before making a trip.</p><span className="contact-detail-note">Contact us to check today's hours</span></article>
+          </div>
+          <div className="contact-enquiry"><div><p className="eyebrow">A PRIVATE ENQUIRY</p><h3>Rather send us a message here?</h3><p>Use our private enquiry form. Your message is saved for the authorised store team to review.</p></div><button className="primary-button" type="button" onClick={() => window.dispatchEvent(new Event('slb:open-customer-care'))}>Send a private enquiry <ArrowRight size={16}/></button></div>
+          <p className="contact-email-note">Business email: not currently published. We will add it once the store confirms the correct address.</p>
+        </section>
           </section>
         </div>
       </main>
