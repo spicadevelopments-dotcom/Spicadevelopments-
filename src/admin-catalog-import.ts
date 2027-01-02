@@ -26,7 +26,7 @@ const headers = [
 function parseCsvRecords(source: string): string[][] {
   const records: string[][] = [];
   let row: string[] = [], field = '', quoted = false;
-  const input = source.replace(/^\\uFEFF/, '');
+  const input = source.replace(/^\uFEFF/, '');
   for (let i = 0; i < input.length; i += 1) {
     const char = input[i];
     if (quoted) {
@@ -35,8 +35,8 @@ function parseCsvRecords(source: string): string[][] {
       else field += char;
     } else if (char === '"' && field.length === 0) quoted = true;
     else if (char === ',') { row.push(field); field = ''; }
-    else if (char === '\\n' || char === '\\r') {
-      if (char === '\\r' && input[i + 1] === '\\n') i += 1;
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && input[i + 1] === '\n') i += 1;
       row.push(field); field = '';
       if (row.some((value) => value.trim())) records.push(row);
       row = [];
@@ -50,7 +50,7 @@ function parseCsvRecords(source: string): string[][] {
 
 const integer = (value: string, fallback?: number): number | null => {
   if (!value.trim() && fallback !== undefined) return fallback;
-  if (!/^\\d+$/.test(value.trim())) return null;
+  if (!/^\d+$/.test(value.trim())) return null;
   const number = Number(value.trim());
   return Number.isSafeInteger(number) ? number : null;
 };
@@ -86,7 +86,7 @@ export function parseCatalogueCsv(source: string): CatalogueImportRow[] {
     if (stock === null) errors.push('Stock must be a whole number of zero or more.');
     if (active === null) errors.push('Visible must be true or false.');
     if (featured === null) errors.push('Featured must be true or false.');
-    if (image && !/^https:\\/\\//i.test(image)) errors.push('Image URL must use HTTPS.');
+    if (image && !/^https:\/\//i.test(image)) errors.push('Image URL must use HTTPS.');
     return {
       name: get('name'), category: get('category'), description: get('description'), image_url: image,
       price_ugx: price ?? 0, compare_at_price_ugx: compareAt, stock_quantity: stock ?? 0,
