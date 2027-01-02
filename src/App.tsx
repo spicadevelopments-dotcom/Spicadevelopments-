@@ -10,6 +10,7 @@ import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './ca
 import Feedback from './Feedback';
 import CustomerCare from './CustomerCare';
 import PromotionBanner from './PromotionBanner';
+import { BeautyJournal, type BeautyArticle } from './BeautyJournal';
 import { getProductAvailability } from './product-availability';
 import './showcase.css';
 
@@ -67,6 +68,10 @@ export default function App() {
     } catch { return []; }
   });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<BeautyArticle | null>(null);
+  const [homeCategory, setHomeCategory] = useState('All products');
+  const homeFeatured = useMemo(() => [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 4), [products]);
+  const homeOffers = useMemo(() => products.filter((product) => Boolean(product.discountPercent)).slice(0, 4), [products]);
   const [careProduct, setCareProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -176,12 +181,12 @@ export default function App() {
           if (nextSection) setActiveSection(nextSection);
         }}>
           <section className="tab-panel" id="home" aria-label="Home">
-        <section className="hero">
+        <section className="hero home-hero">
           <div className="hero-copy">
             <p className="eyebrow"><Sparkles size={15}/> YOUR NUMBER ONE BEAUTY SPOT</p>
             <h1>Feel beautiful.<br/><em>Love every</em> moment.</h1>
-            <p className="hero-description">Discover beauty favourites chosen to make your everyday routine feel special.</p>
-            <a className="primary-button" href="#shop" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Explore the collection <ArrowRight size={17}/></a>
+            <p className="hero-description">A thoughtful beauty edit, helpful inspiration and little touches that make your everyday routine feel special.</p>
+            <a className="primary-button" href="#home-featured" onClick={(event) => { event.preventDefault(); document.getElementById('home-featured')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }}>Explore our favourites <ArrowRight size={17}/></a>
             <p className="hero-footnote">✦ A little self-love goes a long way.</p>
           </div>
           <div className="hero-art" role="img" aria-label="Beauty products arranged in a soft rose and gold setting">
@@ -195,6 +200,26 @@ export default function App() {
           <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
           <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
         </section>
+        <PromotionBanner />
+        <section className="home-featured section-wrap" id="home-featured" aria-labelledby="home-featured-title">
+          <div className="section-heading"><div><p className="eyebrow">A FEW CUSTOMER FAVOURITES</p><h2 id="home-featured-title">The beauty edit <em>right now.</em></h2></div><p>Browse selected products and add your favourites straight to your bag.</p></div>
+          <div className="home-category-pills" aria-label="Filter Home products">{categories.map((item) => <button type="button" key={item} className={homeCategory === item ? 'active' : ''} onClick={() => setHomeCategory(item)}>{item}</button>)}</div>
+          {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
+          {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
+          {!catalogLoading && !catalogError && homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).length === 0 && <p className="empty-state">Products selected by the store will appear here. Please check back soon.</p>}
+          <div className="product-grid home-product-grid">
+            {homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).map((product) => <article className="product-card" key={product.id}>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? 'Remove '+product.name+' from wishlist' : 'Save '+product.name} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}{getProductAvailability(product) === 'out-of-stock' && <span className="product-availability-tag">Currently unavailable</span>}</div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={getProductAvailability(product) === 'out-of-stock' || (cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}>{getProductAvailability(product) === 'out-of-stock' ? 'Unavailable' : <><Plus size={17}/> Add</>}</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
+            </article>)}
+          </div>
+        </section>
+        <section className="home-offers section-wrap" aria-labelledby="home-offers-title">
+          <div className="section-heading"><div><p className="eyebrow">A LITTLE SOMETHING EXTRA</p><h2 id="home-offers-title">Offers worth <em>loving.</em></h2></div><p>Current product savings from the live store catalogue.</p></div>
+          {homeOffers.length === 0 ? <p className="home-offers-empty">There are no discounted products at the moment. Check back for the next special offer.</p> : <div className="home-offer-list">{homeOffers.map((product) => <button type="button" className="home-offer-item" key={product.id} onClick={() => setSelectedProduct(product)}><img src={product.image} alt=""/><span><strong>{product.name}</strong><small>{product.discountPercent}% saving · {formatUGX(product.price)}</small></span><ArrowRight size={17}/></button>)}</div>}
+        </section>
+        <section className="home-confidence section-wrap"><div><p className="eyebrow">A LOVELY EXPERIENCE, MADE SIMPLE</p><h2>Thoughtful details. <em>Easy shopping.</em></h2><p>Explore product information, ask the store a private question and choose delivery or shop pickup during checkout. Product details are shown as supplied by the store.</p></div><button className="primary-button" type="button" onClick={() => window.dispatchEvent(new Event('slb:open-customer-care'))}>Ask us a question <MessageCircle size={16}/></button></section>
+        <BeautyJournal onRead={setSelectedArticle}/>
           </section>
           <section className="tab-panel" id="discover" aria-label="Discover Super Love Beauty">
         <PromotionBanner />
@@ -297,6 +322,14 @@ export default function App() {
         {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={34}/><h3>Your bag is waiting</h3><p>Add a few beauty favourites to get started.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Explore products</button></div> : <><div className="cart-lines">{cart.map((line) => <div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><strong>{line.product.name}</strong><span>{formatUGX(line.product.price)}</span><div className="quantity-control"><button aria-label={`Decrease ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, -1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Increase ${line.product.name} quantity`} onClick={() => changeQuantity(line.product.id, 1)} disabled={line.quantity >= MAX_PRODUCT_QUANTITY}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><strong>{formatUGX(subtotal)}</strong></div><small>Delivery or pickup details are selected at checkout.</small><button className="primary-button checkout-button" onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Continue to checkout <ArrowRight size={17}/></button></div></>}
       </aside></div>}
       <button className="mobile-shop-cta" onClick={() => setCartOpen(true)}><ShoppingBag size={17}/> Bag · {count} · {formatUGX(subtotal)}</button>
+      {selectedArticle && <div className="product-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedArticle(null); }}>
+        <section className="journal-article-panel" role="dialog" aria-modal="true" aria-labelledby="journal-article-title">
+          <button className="icon-button product-detail-close" type="button" aria-label="Close article" onClick={() => setSelectedArticle(null)}><X/></button>
+          {selectedArticle.cover_image_url && <img className="journal-article-cover" src={selectedArticle.cover_image_url} alt=""/>}
+          <p className="eyebrow">{selectedArticle.category}</p><h2 id="journal-article-title">{selectedArticle.title}</h2><p className="journal-article-excerpt">{selectedArticle.excerpt}</p><div className="journal-article-content">{selectedArticle.content}</div>
+          <p className="product-information-disclaimer">This article is general beauty information, not medical advice. Follow product packaging and manufacturer instructions, and seek qualified advice for personal health concerns.</p>
+        </section>
+      </div>}
       {selectedProduct && <div className="product-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProduct(null); }}>
         <section className="product-detail-panel" role="dialog" aria-modal="true" aria-labelledby="product-detail-title">
           <button className="icon-button product-detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}><X/></button>
