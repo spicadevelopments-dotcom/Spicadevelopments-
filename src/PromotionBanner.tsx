@@ -24,7 +24,6 @@ export default function PromotionBanner() {
         .gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (active) setCampaign(error ? null : data as Campaign | null);
     };
-    setNow(Date.now());
     void load();
     const refresh = window.setInterval(() => void load(), 60_000);
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
