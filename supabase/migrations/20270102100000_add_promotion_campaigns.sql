@@ -18,7 +18,7 @@ grant select on table public.promotion_campaigns to anon, authenticated;
 grant insert, update, delete on table public.promotion_campaigns to authenticated;
 create policy "Visitors can read current promotion campaigns" on public.promotion_campaigns for select to anon, authenticated using (is_active and starts_at <= now() and ends_at > now());
 create policy "Store admins manage promotion campaigns" on public.promotion_campaigns for all to authenticated using ((select auth.jwt()->'app_metadata'->>'role') = 'admin') with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE OR REPLACE FUNCTION public.create_store_order(p_customer jsonb, p_items jsonb, p_discount_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_guest_token_hash text DEFAULT NULL::text, p_expected_amount integer DEFAULT NULL::integer)
+CREATE OR REPLACE FUNCTION public.create_store_order(p_customer jsonb, p_items jsonb, p_expected_amount integer, p_discount_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_guest_token_hash text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -222,5 +222,5 @@ begin
 end;
 $function$
 
-revoke all on function public.create_store_order(jsonb,jsonb,text,uuid,text,integer) from public;
+revoke all on function public.create_store_order(jsonb,jsonb,integer,text,uuid,text) from public;
 grant execute on function public.create_store_order(jsonb,jsonb,text,uuid,text) to service_role;
