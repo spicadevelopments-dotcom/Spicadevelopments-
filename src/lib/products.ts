@@ -14,6 +14,7 @@ export type ProductRow = {
 };
 
 export function mapProductRow(row: ProductRow): Product {
+  const compareAtPrice = row.compare_at_price_ugx && row.compare_at_price_ugx > row.price_ugx ? row.compare_at_price_ugx : undefined;
   return {
     id: row.id,
     name: row.name,
@@ -22,7 +23,8 @@ export function mapProductRow(row: ProductRow): Product {
     description: row.description,
     image: row.image_url ?? '',
     featured: row.is_featured,
-    compareAtPrice: row.compare_at_price_ugx && row.compare_at_price_ugx > row.price_ugx ? row.compare_at_price_ugx : undefined,
+    compareAtPrice,
+    discountPercent: compareAtPrice ? Math.round((compareAtPrice - row.price_ugx) / compareAtPrice * 100) : undefined,
   };
 }
 
