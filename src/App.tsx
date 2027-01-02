@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
