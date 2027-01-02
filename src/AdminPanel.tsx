@@ -117,7 +117,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source,expected_timeframe,timeframe_source').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
-        supabase.from('feedback_submissions').select('id,name,email,phone,rating,category,message,submission_type,product_id,status,owner_reply,owner_replied_at,created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('feedback_submissions').select('id,name,email,phone,rating,category,message,submission_type,product_id,status,owner_reply,owner_reply_saved_at,created_at').order('created_at', { ascending: false }).limit(100),
         supabase.from('promotion_campaigns').select('id,name,description,discount_percent,starts_at,ends_at,banner_image_url,is_active').order('created_at', { ascending: false }).limit(50),
       ]);
       if (categoryResult.error || productResult.error || orderResult.error || discountResult.error || feedbackResult.error || campaignResult.error) {
@@ -268,6 +268,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setOrders([]);
       setDiscounts([]);
       setFeedbacks([]);
+      setFeedbackReplies({});
       setCampaigns([]);
       setCampaignDraft(emptyCampaign);
       setEditingCampaignId(null);
@@ -465,7 +466,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     try {
       const update = {
         ...values,
-        ...(values.owner_reply !== undefined ? { owner_replied_at: values.owner_reply.trim() ? new Date().toISOString() : null } : {}),
+        ...(values.owner_reply !== undefined ? { owner_reply_saved_at: values.owner_reply.trim() ? new Date().toISOString() : null } : {}),
       };
       const { error: updateError } = await supabase.from('feedback_submissions').update(update).eq('id', feedback.id);
       if (updateError) setError('Could not update this customer message. Check administrator access and try again.');
