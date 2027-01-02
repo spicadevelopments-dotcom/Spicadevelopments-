@@ -8,6 +8,7 @@ export type Product = {
   featured?: boolean;
   compareAtPrice?: number;
   discountPercent?: number;
+  campaignDiscountPercent?: number;
 };
 
 export const products: Product[] = [
