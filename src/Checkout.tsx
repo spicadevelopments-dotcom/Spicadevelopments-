@@ -25,6 +25,7 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
   const [error, setError] = useState('');
   const [order, setOrder] = useState<{ order_id: string; total_ugx: number } | null>(null);
   const [accessToken, setAccessToken] = useState('');
+  const displayedSubtotal = discountCode.trim() ? lines.reduce((sum, line) => sum + (line.product.compareAtPrice ?? line.product.price) * line.quantity, 0) : subtotal;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,8 +83,8 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
       </div> : <form className="checkout-form" onSubmit={submit}>
         <div className="checkout-summary">
           <span>{lines.reduce((sum, line) => sum + line.quantity, 0)} items in your bag</span>
-          <strong>{formatUGX(subtotal)}</strong>
-          <small>Final price and stock are checked securely when you place the order.</small>
+          <strong>{formatUGX(displayedSubtotal)}</strong>
+          <small>{discountCode.trim() ? 'A discount code replaces the automatic campaign discount; offers do not stack.' : 'Any active campaign discount is included. Final price and stock are checked securely when you place the order.'}</small>
         </div>
         <div className="checkout-fields">
           <label>Full name<input required maxLength={120} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} /></label>
