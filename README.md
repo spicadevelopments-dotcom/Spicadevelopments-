@@ -14,7 +14,7 @@ A mobile-first beauty storefront for **Super Love Beauty Services**.
 - Promotions: percentage and fixed-amount discount codes
 - Business location: Kisenyi Tax Park, opposite Gwanda Mall
 - Business phone: 0741 400 500
-- Intended initial owner sign-in email: spicadevelopments@gmail.com (Auth account and admin claim still require secure provisioning)
+- Owner identity: to be configured by the business owner; no developer email or default password is assigned
 
 ## Technology
 
@@ -56,7 +56,7 @@ Without Supabase configuration, the development build uses clearly illustrative 
 
 The code and database are implemented, but the live store is not yet ready to accept public orders. Complete and verify these items first:
 
-1. Provision the owner Auth account for spicadevelopments@gmail.com and assign the admin claim using a trusted server-side process. Never share the password or service-role key.
+1. The business owner must provide their own email address for a Supabase Auth invitation. Assign the `admin` app-metadata claim only through a trusted server-side process, then send the secure invitation so the owner can set their own password. No default owner password is stored in the app. Never share the password or service-role key.
 2. Add real categories, product names, prices, stock quantities and product images.
 3. Review the vector brand artwork against the supplied original logo, add platform-specific raster install icons, and test service-worker caching and installation on Android and iOS.
 4. Configure free production hosting and set only the public Supabase URL and publishable key in the frontend.
@@ -66,4 +66,4 @@ The code and database are implemented, but the live store is not yet ready to ac
 
 No payment gateway is connected. The website records customer-selected payment methods only; customers pay separately and the owner verifies receipt.
 
-Do not advertise the storefront as accepting orders until the owner account, catalogue, production hosting, PWA assets and end-to-end acceptance tests are complete.
+Do not advertise the storefront as accepting orders until the client-owned administrator account, catalogue, production hosting, PWA assets and end-to-end acceptance tests are complete.
