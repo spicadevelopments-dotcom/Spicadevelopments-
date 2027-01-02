@@ -13,7 +13,7 @@ export function BeautyJournal({ onRead }: { onRead: (article: BeautyArticle) => 
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    if (!supabase) { setLoading(false); return; }
+    if (!supabase) return;
     supabase.from('beauty_articles').select('id,title,excerpt,content,category,cover_image_url,published_at')
       .eq('is_published', true).order('published_at', { ascending: false }).limit(6)
       .then(({ data, error: queryError }) => {
@@ -51,7 +51,7 @@ export function BeautyJournalAdmin() {
     if (queryError) setError('Could not load beauty journal articles. Confirm the latest database migration is applied.');
     else setArticles((data ?? []) as BeautyArticle[]);
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { const timer = window.setTimeout(() => { void refresh(); }, 0); return () => window.clearTimeout(timer); }, []);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
