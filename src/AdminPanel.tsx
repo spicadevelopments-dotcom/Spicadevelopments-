@@ -4,6 +4,7 @@ import { filterFeedback, formatFeedbackDate, feedbackCategoryLabels, type Feedba
 import { formatUGX } from './catalog';
 import { parseCatalogueCsv, type CatalogueImportRow } from './admin-catalog-import';
 import { supabase } from './lib/supabase';
+import { BeautyJournalAdmin } from './BeautyJournal';
 
 type Category = { id: string; name: string; slug: string };
 type ProductRow = {
@@ -735,6 +736,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           </section>
         </div>
 
+        <BeautyJournalAdmin />
         <section className="admin-card admin-campaign-card">
           <div className="admin-orders-heading"><div><h3>{editingCampaignId ? 'Edit campaign' : 'Promotions & campaigns'} <span>({campaigns.length})</span></h3><p>Schedule storewide percentage promotions. Customers see discounted prices and a live countdown during the campaign.</p></div></div>
           <form className="admin-form admin-discount-form" onSubmit={saveCampaign}>
