@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { ArrowLeft, ImagePlus, LogOut, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { filterFeedback, formatFeedbackDate, feedbackCategoryLabels, type FeedbackRow } from './admin-feedback';
 import { formatUGX } from './catalog';
+import { parseCatalogueCsv, type CatalogueImportRow } from './admin-catalog-import';
 import { supabase } from './lib/supabase';
 
 type Category = { id: string; name: string; slug: string };
@@ -92,6 +93,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [categoryName, setCategoryName] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [importRows, setImportRows] = useState<CatalogueImportRow[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     const refreshClock = () => setCampaignNow(Date.now());
@@ -368,6 +372,94 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function previewCatalogueFile(file?: File) {
+    if (!file) return;
+    setError('');
+    setNotice('');
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size > 2 * 1024 * 1024) {
+      setError('Choose a CSV file no larger than 2 MB.');
+      setImportRows([]);
+      setImportFileName('');
+      return;
+    }
+    try {
+      const parsed = parseCatalogueCsv(await file.text());
+      const knownCategories = new Map(categories.map((item) => [item.name.trim().toLowerCase(), item.id]));
+      const existingSlugs = new Set(products.map((item) => item.slug));
+      const seen = new Set<string>();
+      const rows = parsed.map((row) => {
+        const categoryId = row.category.trim() ? knownCategories.get(row.category.trim().toLowerCase()) : null;
+        const slug = slugify(row.name);
+        const errors = [...row.errors];
+        if (row.category.trim() && !categoryId) errors.push('Category does not match an existing category.');
+        if (slug && existingSlugs.has(slug)) errors.push('Product already exists in the catalogue.');
+        if (slug && seen.has(slug)) errors.push('Duplicate product name in this CSV.');
+        if (slug) seen.add(slug);
+        return { ...row, categoryId: categoryId ?? null, errors };
+      });
+      setImportRows(rows);
+      setImportFileName(file.name);
+      if (rows.length === 0) setError('The CSV contains no product rows.');
+    } catch {
+      setError('The CSV could not be read. Check its encoding and try again.');
+      setImportRows([]);
+      setImportFileName('');
+    }
+  }
+
+  async function importCatalogue() {
+    if (!supabase || importing) return;
+    const validRows = importRows.filter((row) => row.errors.length === 0);
+    if (validRows.length === 0) { setError('There are no valid rows to import.'); return; }
+    if (!window.confirm(`Add ${validRows.length} new product(s) from “${importFileName}”? Existing products will not be changed.`)) return;
+    setImporting(true);
+    setError('');
+    setNotice('');
+    let imported = 0;
+    const failures: string[] = [];
+    try {
+      for (const row of validRows) {
+        const result = await supabase.from('products').insert({
+          name: row.name.trim(), slug: slugify(row.name), category_id: row.categoryId,
+          description: row.description.trim(), image_url: row.image_url.trim() || null,
+          price_ugx: row.price_ugx, compare_at_price_ugx: row.compare_at_price_ugx,
+          stock_quantity: row.stock_quantity, is_active: row.is_active, is_featured: row.is_featured,
+          manufacturer: row.manufacturer.trim() || null, ingredients: row.ingredients.trim() || null,
+          usage_instructions: row.usage_instructions.trim() || null,
+          suitability_notes: row.suitability_notes.trim() || null,
+          information_source: row.information_source.trim() || null,
+        });
+        if (result.error) failures.push(`${row.name}: database rejected this row.`);
+        else imported += 1;
+      }
+      if (imported > 0) {
+        setNotice(`Imported ${imported} product(s).${failures.length ? ` ${failures.length} row(s) failed; see the error summary.` : ''}`);
+        await loadData();
+      }
+      if (failures.length) setError(failures.join(' '));
+      if (failures.length === 0) {
+        setImportRows([]);
+        setImportFileName('');
+      }
+    } catch {
+      setError(`Import stopped after ${imported} product(s). Some rows may have been added; review the catalogue before retrying.`);
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function downloadCatalogueTemplate() {
+    const header = 'name,category,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source';
+    const example = 'Example product,Skincare,Short factual description,,25000,,0,true,false,,,,,';
+    const blob = new Blob([`\\uFEFF${header}\\n${example}\\n`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'super-love-beauty-catalogue-template.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function deleteProduct(product: ProductRow) {
     if (!supabase || !window.confirm(`Delete “${product.name}”? This cannot be undone.`)) return;
     setBusy(true);
@@ -585,6 +677,19 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             </form>
           </section>
           <section className="admin-card"><h3>Product catalogue <span>({products.length})</span></h3>
+            <div className="catalogue-import">
+              <div><h4>Import products from CSV</h4><p className="admin-muted">Use the template columns. Categories must already exist. Blank optional fields stay blank; product images can use public HTTPS URLs.</p></div>
+              <button className="admin-secondary" type="button" onClick={downloadCatalogueTemplate}>Download CSV template</button>
+              <label>Choose catalogue CSV<input type="file" accept=".csv,text/csv" disabled={busy || importing} onChange={(event) => void previewCatalogueFile(event.target.files?.[0])}/></label>
+              {importFileName && <p className="admin-muted">Preview: {importFileName} · {importRows.length} row(s) · {importRows.filter((row) => row.errors.length === 0).length} ready</p>}
+              {importRows.length > 0 && <div className="catalogue-import-preview">
+                {importRows.slice(0, 30).map((row, index) => <div className="catalogue-import-row" key={`${row.name}-${index}`}>
+                  <strong>{index + 1}. {row.name || 'Unnamed product'}</strong><span>{row.errors.length ? row.errors.join(' ') : `${formatUGX(row.price_ugx)} · Stock ${row.stock_quantity} · Ready`}</span>
+                </div>)}
+                {importRows.length > 30 && <p className="admin-muted">Showing first 30 rows; all {importRows.length} rows will be checked.</p>}
+              </div>}
+              {importRows.length > 0 && <div className="admin-actions"><button className="primary-button" type="button" disabled={importing || importRows.every((row) => row.errors.length > 0)} onClick={() => void importCatalogue()}>{importing ? 'Importing…' : `Import ${importRows.filter((row) => row.errors.length === 0).length} valid product(s)`}</button><button className="admin-secondary" type="button" disabled={importing} onClick={() => { setImportRows([]); setImportFileName(''); }}>Clear preview</button></div>}
+            </div>
             <form className="admin-category-form" onSubmit={addCategory}><input aria-label="New category name" placeholder="New category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)}/><button className="admin-secondary" type="submit" disabled={busy || !categoryName.trim()}><Plus size={15}/> Add category</button></form>
             {busy && <p className="admin-muted">Saving or loading…</p>}
             <div className="admin-product-list">{products.map((product) => <article className="admin-product" key={product.id}>
