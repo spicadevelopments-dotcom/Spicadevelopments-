@@ -31,12 +31,6 @@ export default function Feedback() {
       setError('Please add a little more detail (at least 10 characters).');
       return;
     }
-    if (!supabase) {
-      setError('Feedback storage is temporarily unavailable. Please use the email or WhatsApp links below.');
-      return;
-    }
-    setBusy(true);
-    setError('');
     const payload = {
       name: name.trim() || null,
       email: email.trim() || null,
@@ -44,6 +38,22 @@ export default function Feedback() {
       rating,
       message: message.trim(),
     };
+    const summary = [
+      'Super Love Beauty — Website Feedback',
+      'Name: ' + (payload.name || 'Not provided'),
+      'Email: ' + (payload.email || 'Not provided'),
+      'Category: ' + category,
+      'Rating: ' + rating + '/5',
+      '',
+      payload.message,
+    ].join('\\n');
+    setDeliveryText(summary);
+    if (!supabase) {
+      setError('Feedback storage is temporarily unavailable. You can still send your feedback directly below.');
+      return;
+    }
+    setBusy(true);
+    setError('');
     const { error: insertError } = await supabase.from('feedback_submissions').insert(payload);
     setBusy(false);
     if (insertError) {
@@ -112,7 +122,7 @@ export default function Feedback() {
           </label>
           <label>Your name (optional)<input maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Name"/></label>
           <label>Email address (optional)<input type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com"/></label>
-          {error && <p className="feedback-error" role="alert">{error}</p>}
+          {error && <><p className="feedback-error" role="alert">{error}</p><div className="feedback-delivery"><a href={emailUrl}><Mail size={18}/> Email feedback</a><a href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={18}/> WhatsApp feedback</a></div></>}
           <p className="feedback-hint">Your feedback is stored for the store owner. You can also send it directly by email or WhatsApp after submitting.</p>
           <button className="primary-button feedback-submit" type="submit" disabled={busy}>{busy ? 'Sending…' : <><Send size={16}/> Submit feedback</>}</button>
         </form>}
