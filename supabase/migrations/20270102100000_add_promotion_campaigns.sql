@@ -127,7 +127,8 @@ begin
     v_line_total := v_product.price_ugx::bigint * v_quantity;
     v_subtotal := v_subtotal + v_line_total;
     if nullif(trim(coalesce(p_discount_code, '')), '') is null and v_campaign_percent > 0 then
-      v_campaign_discount := v_campaign_discount + floor(v_line_total * v_campaign_percent / 100.0);
+      v_unit_price := floor(v_product.price_ugx * (100 - v_campaign_percent) / 100.0)::integer;
+      v_campaign_discount := v_campaign_discount + (v_product.price_ugx::bigint - v_unit_price::bigint) * v_quantity;
     end if;
     if v_subtotal > 2000000000 then
       raise exception using errcode = '22003', message = 'Order total exceeds the supported limit.';
