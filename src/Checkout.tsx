@@ -25,7 +25,7 @@ export default function Checkout({ lines, subtotal, onClose, onPlaced }: Props) 
   const [error, setError] = useState('');
   const [order, setOrder] = useState<{ order_id: string; total_ugx: number } | null>(null);
   const [accessToken, setAccessToken] = useState('');
-  const displayedSubtotal = discountCode.trim() ? lines.reduce((sum, line) => sum + (line.product.compareAtPrice ?? line.product.price) * line.quantity, 0) : subtotal;
+  const displayedSubtotal = discountCode.trim() ? lines.reduce((sum, line) => sum + (line.product.campaignDiscountPercent ? (line.product.compareAtPrice ?? line.product.price) : line.product.price) * line.quantity, 0) : subtotal;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
