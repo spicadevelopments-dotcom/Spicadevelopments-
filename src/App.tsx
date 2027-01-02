@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
@@ -23,18 +23,17 @@ export default function App() {
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
+  const sectionIds = ['home', 'discover', 'shop', 'about', 'contact'];
   const [activeSection, setActiveSection] = useState('home');
-  useEffect(() => {
-    const sectionIds = ['home', 'discover', 'shop', 'about', 'contact'];
-    const sections = sectionIds.map((id) => document.getElementById(id)).filter((section): section is HTMLElement => section !== null);
-    if (!('IntersectionObserver' in window) || sections.length === 0) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) setActiveSection(visible.target.id);
-    }, { rootMargin: '-22% 0px -58% 0px', threshold: [0, 0.15, 0.35] });
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
+  const tabViewportRef = useRef<HTMLDivElement>(null);
+  function navigateToSection(id: string) {
+    const index = sectionIds.indexOf(id);
+    const viewport = tabViewportRef.current;
+    if (index < 0 || !viewport) return;
+    viewport.scrollTo({ left: index * viewport.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setActiveSection(id);
+    setMenuOpen(false);
+  }
 
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
@@ -153,9 +152,9 @@ export default function App() {
       <div className="announcement">A little more love in every beauty routine <span>✦</span></div>
       <header className="site-header">
         <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-        <a className="wordmark" href="#home" aria-label="Super Love Beauty Services home"><img src="/icons/super-love-logo.svg" alt="Super Love Beauty Services — Your number one beauty spot" /></a>
+        <a className="wordmark" href="#home" onClick={(event) => { event.preventDefault(); navigateToSection('home'); }} aria-label="Super Love Beauty Services home"><img src="/icons/super-love-logo.svg" alt="Super Love Beauty Services — Your number one beauty spot" /></a>
         <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
-          <a href="#home" onClick={() => setMenuOpen(false)}>Home</a><a href="#shop" onClick={() => setMenuOpen(false)}>Shop</a><a href="#about" onClick={() => setMenuOpen(false)}>Our story</a><a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          <a href="#home" onClick={(event) => { event.preventDefault(); navigateToSection('home'); }}>Home</a><a href="#shop" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Shop</a><a href="#about" onClick={(event) => { event.preventDefault(); navigateToSection('about'); }}>Our story</a><a href="#contact" onClick={(event) => { event.preventDefault(); navigateToSection('contact'); }}>Contact</a>
         </nav>
         <div className="header-actions">
           <label className="header-search"><Search size={17}/><input aria-label="Search products" placeholder="Search beauty..." value={search} onChange={(event) => setSearch(event.target.value)}/></label>
@@ -165,19 +164,25 @@ export default function App() {
       <nav className="section-tabs" aria-label="Store sections">
         <div className="section-tabs-track">
           {[['home', 'Home'], ['discover', 'Discover'], ['shop', 'Shop'], ['about', 'Our story'], ['contact', 'Contact']].map(([id, title]) => (
-            <a key={id} href={'#' + id} className={activeSection === id ? 'section-tab active' : 'section-tab'} aria-current={activeSection === id ? 'location' : undefined} onClick={() => setActiveSection(id)}>{title}</a>
+            <button key={id} type="button" className={activeSection === id ? 'section-tab active' : 'section-tab'} aria-current={activeSection === id ? 'page' : undefined} onClick={() => navigateToSection(id)}>{title}</button>
           ))}
           <span className="section-tabs-indicator" style={{ left: 'calc(' + (['home', 'discover', 'shop', 'about', 'contact'].indexOf(activeSection) * 20) + '% + 4px)' }} aria-hidden="true" />
         </div>
       </nav>
       <main>
+        <div className="tab-viewport" ref={tabViewportRef} onScroll={(event) => {
+          const index = Math.round(event.currentTarget.scrollLeft / Math.max(event.currentTarget.clientWidth, 1));
+          const nextSection = sectionIds[index];
+          if (nextSection) setActiveSection(nextSection);
+        }}>
+          <section className="tab-panel" id="home" aria-label="Home">
         <PromotionBanner />
-        <section className="hero" id="home">
+        <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow"><Sparkles size={15}/> YOUR NUMBER ONE BEAUTY SPOT</p>
             <h1>Feel beautiful.<br/><em>Love every</em> moment.</h1>
             <p className="hero-description">Discover beauty favourites chosen to make your everyday routine feel special.</p>
-            <a className="primary-button" href="#shop">Explore the collection <ArrowRight size={17}/></a>
+            <a className="primary-button" href="#shop" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Explore the collection <ArrowRight size={17}/></a>
             <p className="hero-footnote">✦ A little self-love goes a long way.</p>
           </div>
           <div className="hero-art" role="img" aria-label="Beauty products arranged in a soft rose and gold setting">
@@ -191,11 +196,13 @@ export default function App() {
           <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
           <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
         </section>
-        <section className="showcase-intro section-wrap" id="discover" aria-label="Discover Super Love Beauty">
+          </section>
+          <section className="tab-panel" id="discover" aria-label="Discover Super Love Beauty">
+        <section className="showcase-intro section-wrap" aria-label="Discover Super Love Beauty">
           <p className="eyebrow">MORE THAN A SHOPPING BAG</p>
           <h2>Explore everything Super Love <em>has to offer.</em></h2>
           <p>Browse the collection, discover products and learn what is available. When you find something you love, you can add it to your bag and place an order.</p>
-          <a href="#shop" className="showcase-text-link">Discover the collection <ArrowRight size={16}/></a>
+          <a href="#shop" className="showcase-text-link" onClick={(event) => { event.preventDefault(); navigateToSection('shop'); }}>Discover the collection <ArrowRight size={16}/></a>
         </section>
         <section className="guided-discovery section-wrap" aria-labelledby="guided-discovery-title">
           <div className="guided-discovery-heading">
@@ -205,7 +212,7 @@ export default function App() {
           </div>
           <div className="guided-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>
+              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); navigateToSection('shop'); }}>
                 <span className="guided-discovery-icon" aria-hidden="true">{item.slice(0, 1).toUpperCase()}</span>
                 <span className="guided-discovery-card-copy"><strong>{item}</strong><small>Explore {products.filter((product) => product.category === item).length} listed {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small></span>
                 <ArrowRight size={18} aria-hidden="true" />
@@ -218,13 +225,15 @@ export default function App() {
           <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
           <div className="category-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => { setCategory(item); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>
+              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => { setCategory(item); navigateToSection('shop'); }}>
                 <span>{item.slice(0, 1).toUpperCase()}</span><strong>{item}</strong><small>{products.filter((product) => product.category === item).length} {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small><ArrowRight size={16}/>
               </button>
             ))}
           </div>
         </section>
-        <section className="shop-section section-wrap" id="shop">
+          </section>
+          <section className="tab-panel" id="shop" aria-label="Shop">
+        <section className="shop-section section-wrap">
           <div className="section-heading"><div><p className="eyebrow">THE BEAUTY EDIT</p><h2>Find your <em>favourite</em></h2></div><p>Little luxuries for your everyday glow.</p></div>
           <div className="shop-toolbar">
             <div className="category-tabs" aria-label="Product categories">{categories.map((item) => <button key={item} className={category === item ? 'category-tab active' : 'category-tab'} onClick={() => setCategory(item)}>{item}</button>)}</div>
@@ -243,8 +252,14 @@ export default function App() {
             {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
         </section>
-        <section className="story-section" id="about"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
-        <section className="contact-section section-wrap" id="contact"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
+          </section>
+          <section className="tab-panel" id="about" aria-label="Our story">
+        <section className="story-section"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
+          </section>
+          <section className="tab-panel" id="contact" aria-label="Contact">
+        <section className="contact-section section-wrap"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
+          </section>
+        </div>
       </main>
       <footer className="site-footer"><a className="footer-brand" href="#home">Super Love Beauty</a><button className="footer-track-link" onClick={() => setLookupOpen(true)}>Track order</button><span>Your number one beauty spot</span><small>© {new Date().getFullYear()} Super Love Beauty Services</small></footer>
       {notice && <div className="toast" role="status"><Check size={17}/>{notice}</div>}
