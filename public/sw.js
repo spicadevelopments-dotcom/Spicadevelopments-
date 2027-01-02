@@ -1,6 +1,11 @@
 const CACHE_PREFIX = 'super-love-beauty-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v2`;
-const APP_SHELL = ['/', '/manifest.webmanifest'];
+const CACHE_NAME = `${CACHE_PREFIX}shell-v3`;
+const APP_SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/icons/super-love-192.webp',
+  '/icons/super-love-512.webp',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
