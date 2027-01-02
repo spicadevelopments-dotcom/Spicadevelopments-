@@ -6,6 +6,8 @@ export type Product = {
   description: string;
   image: string;
   featured?: boolean;
+  compareAtPrice?: number;
+  discountPercent?: number;
 };
 
 export const products: Product[] = [
