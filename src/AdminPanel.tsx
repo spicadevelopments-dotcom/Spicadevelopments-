@@ -455,6 +455,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setError('Enter a campaign name, a discount from 1–90%, and a valid start and end time.');
       return;
     }
+    const overlaps = campaigns.some((campaign) => campaign.is_active && campaign.id !== editingCampaignId
+      && start.getTime() < new Date(campaign.ends_at).getTime()
+      && end.getTime() > new Date(campaign.starts_at).getTime());
+    if (overlaps) { setError('This campaign overlaps another active or scheduled campaign. Pause or reschedule the other campaign first.'); return; }
     setBusy(true); setError('');
     try {
       const values = { name: campaignDraft.name.trim(), description: campaignDraft.description.trim(), discount_percent: percent, starts_at: start.toISOString(), ends_at: end.toISOString(), banner_image_url: campaignDraft.banner_image_url.trim() || null, is_active: true };
