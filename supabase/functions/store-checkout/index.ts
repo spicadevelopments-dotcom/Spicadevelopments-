@@ -155,7 +155,7 @@ Deno.serve(async (request: Request) => {
   const discountCode = typeof payload.discount_code === 'string' ? payload.discount_code.trim() : null;
   if (discountCode && discountCode.length > 64) return response(400, { error: 'Discount code is too long.' });
   const expectedAmount = payload.expected_amount_ugx;
-  if (!Number.isSafeInteger(expectedAmount) || Number(expectedAmount) < 0 || Number(expectedAmount) > 2_000_000_000) {
+  if (expectedAmount !== undefined && (!Number.isSafeInteger(expectedAmount) || Number(expectedAmount) < 0 || Number(expectedAmount) > 2_000_000_000)) {
     return response(400, { error: 'Your cart total is invalid. Refresh your cart and try again.' });
   }
   let userId: string | null = null;
@@ -192,7 +192,7 @@ Deno.serve(async (request: Request) => {
 
   const guestToken = userId ? null : randomToken();
   const tokenHash = guestToken ? await hashToken(guestToken) : null;
-  const { data, error } = await admin.schema('public').rpc('create_store_order', {
+  const checkoutArgs = {
     p_customer: {
       name, phone, email: email || null,
       fulfillment_method: fulfillment,
@@ -204,8 +204,9 @@ Deno.serve(async (request: Request) => {
     p_discount_code: discountCode || null,
     p_user_id: userId,
     p_guest_token_hash: tokenHash,
-    p_expected_amount: Number(expectedAmount),
-  });
+    ...(expectedAmount !== undefined ? { p_expected_amount: Number(expectedAmount) } : {}),
+  };
+  const { data, error } = await admin.schema('public').rpc('create_store_order', checkoutArgs);
 
   if (error) {
     const safeMessages = [
