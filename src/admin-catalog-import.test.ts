@@ -22,9 +22,11 @@ describe('parseCatalogueCsv', () => {
   });
 
   it('accepts optional timeframe columns and preserves legacy CSV templates', () => {
-    const rows = parseCatalogueCsv(`${header},expected_timeframe,timeframe_source\\nItem,,,,100,,,,,,,,,,Several weeks when stated by manufacturer,Official product leaflet`);
+    const timeframeHeader = `${header},expected_timeframe,timeframe_source`;
+    const timeframeRow = ['Item', '', '', '', '100', '', '', '', '', '', '', '', '', '', 'Several weeks when stated by manufacturer', 'Official product leaflet'].join(',');
+    const rows = parseCatalogueCsv(`${timeframeHeader}\n${timeframeRow}`);
     expect(rows[0]).toMatchObject({ expected_timeframe: 'Several weeks when stated by manufacturer', timeframe_source: 'Official product leaflet' });
-    const legacyRows = parseCatalogueCsv(`${header}\\nItem,,,,100,,,,,,,,,`);
+    const legacyRows = parseCatalogueCsv(`${header}\nItem,,,,100,,,,,,,,,`);
     expect(legacyRows[0]).toMatchObject({ expected_timeframe: '', timeframe_source: '' });
   });
 
