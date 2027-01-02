@@ -14,7 +14,7 @@ describe('parseCatalogueCsv', () => {
 
   it('reports invalid prices, stock, booleans and non-HTTPS images', () => {
     const rows = parseCatalogueCsv(`${header}\nItem,Skincare,Desc,http://example.com/a.jpg,12.5,,-1,maybe,nope,,,,,`);
-    expect(rows[0].errors).toHaveLength(4);
+    expect(rows[0].errors).toHaveLength(5);
   });
 
   it('requires all template columns', () => {
