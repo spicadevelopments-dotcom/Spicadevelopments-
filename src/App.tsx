@@ -167,7 +167,7 @@ export default function App() {
           {[['home', 'Home'], ['discover', 'Discover'], ['shop', 'Shop'], ['about', 'Our story'], ['contact', 'Contact']].map(([id, title]) => (
             <a key={id} href={'#' + id} className={activeSection === id ? 'section-tab active' : 'section-tab'} aria-current={activeSection === id ? 'location' : undefined} onClick={() => setActiveSection(id)}>{title}</a>
           ))}
-          <span className="section-tabs-indicator" style={{ '--tab-index': ['home', 'discover', 'shop', 'about', 'contact'].indexOf(activeSection) } as React.CSSProperties} aria-hidden="true" />
+          <span className="section-tabs-indicator" style={{ left: 'calc(' + (['home', 'discover', 'shop', 'about', 'contact'].indexOf(activeSection) * 20) + '% + 4px)' }} aria-hidden="true" />
         </div>
       </nav>
       <main>
