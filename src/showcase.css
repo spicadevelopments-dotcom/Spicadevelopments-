@@ -87,3 +87,37 @@
  .contact-enquiry{align-items:stretch;flex-direction:column;padding:20px;gap:15px}
  .contact-enquiry .primary-button{width:100%;white-space:normal}
 }
+
+/* Home page: independent shopping highlights and editorial inspiration. */
+.home-featured,.home-offers,.beauty-journal{padding-top:clamp(2.6rem,5vw,4.4rem);padding-bottom:clamp(2.6rem,5vw,4.4rem);scroll-margin-top:24px}
+.home-category-pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 1.2rem}
+.home-category-pills button{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--wine);font:inherit;font-size:12px;cursor:pointer}
+.home-category-pills button.active{border-color:var(--wine);background:var(--wine);color:#fff}
+.home-offers{background:var(--surface-soft)}
+.home-offer-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.home-offer-item{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+.home-offer-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.home-offer-item span{display:grid;gap:5px;flex:1}
+.home-offer-item strong{font-size:13px}.home-offer-item small{color:var(--muted);font-size:11px}
+.home-offers-empty,.journal-empty{padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;line-height:1.7}
+.home-confidence{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-top:3rem;padding-bottom:3rem}
+.home-confidence>div{max-width:650px}.home-confidence h2{margin:.4rem 0 .7rem;font-size:clamp(1.7rem,3vw,2.5rem)}.home-confidence h2 em{color:var(--rose);font-style:normal}
+.home-confidence p:last-child{color:var(--muted);line-height:1.75;font-size:13px}
+.home-confidence .primary-button{white-space:nowrap}
+.beauty-journal{background:#fff}
+.journal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.journal-card{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#fff}
+.journal-card>img{width:100%;height:180px;object-fit:cover}
+.journal-card>div{padding:18px}.journal-card h3{margin:.35rem 0 .6rem;color:var(--wine);font-size:18px}.journal-card>div>p:not(.eyebrow){color:var(--muted);font-size:12px;line-height:1.7}
+.journal-card button{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--wine);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.journal-empty{display:grid;justify-items:center;gap:8px}.journal-empty p{margin:0}
+.journal-article-panel{position:relative;width:min(760px,100%);max-height:90vh;overflow:auto;padding:clamp(24px,5vw,48px);border-radius:16px;background:#fff}
+.journal-article-panel h2{margin:.5rem 0;font-size:clamp(1.8rem,4vw,2.8rem);color:var(--wine)}
+.journal-article-cover{width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin-bottom:22px}
+.journal-article-excerpt{color:var(--muted);font-size:15px;line-height:1.7}
+.journal-article-content{white-space:pre-line;color:var(--ink);font-size:14px;line-height:1.9}
+.admin-beauty-articles{display:grid;gap:8px;margin-top:1rem}
+.admin-beauty-articles article{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.admin-beauty-articles article>div{display:grid;gap:4px;flex:1;min-width:0}
+.admin-beauty-articles strong{font-size:12px}.admin-beauty-articles small{color:var(--muted);font-size:10px}
+@media(max-width:640px){.home-confidence{align-items:stretch;flex-direction:column}.home-confidence .primary-button{width:100%}.home-offer-item{min-width:0}.journal-card>img{height:150px}}
