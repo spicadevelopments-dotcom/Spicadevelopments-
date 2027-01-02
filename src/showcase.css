@@ -121,3 +121,31 @@
 .admin-beauty-articles article>div{display:grid;gap:4px;flex:1;min-width:0}
 .admin-beauty-articles strong{font-size:12px}.admin-beauty-articles small{color:var(--muted);font-size:10px}
 @media(max-width:640px){.home-confidence{align-items:stretch;flex-direction:column}.home-confidence .primary-button{width:100%}.home-offer-item{min-width:0}.journal-card>img{height:150px}}
+
+
+.owner-session-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem);
+  color: var(--ink, #3b2630);
+  background: #fff4f7;
+  border-bottom: 1px solid #f0dce3;
+  font-size: 0.88rem;
+}
+.owner-session-banner strong { color: #8f3d60; }
+.owner-session-banner button {
+  flex: 0 0 auto;
+  border: 1px solid #b66b87;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  color: #8f3d60;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .owner-session-banner { align-items: flex-start; flex-direction: column; gap: 0.55rem; }
+}

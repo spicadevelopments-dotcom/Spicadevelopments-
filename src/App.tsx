@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Clock3, Heart, MapPin, Menu, MessageCircle, Minus, Navigation, Phone, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
-import { isSupabaseConfigured } from './lib/supabase';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import AdminPanel from './AdminPanel';
 import Checkout from './Checkout';
 import OrderLookup from './OrderLookup';
@@ -74,6 +74,18 @@ export default function App() {
   const homeOffers = useMemo(() => products.filter((product) => Boolean(product.discountPercent)).slice(0, 4), [products]);
   const [careProduct, setCareProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setOwnerAuthenticated(data.session?.user.app_metadata?.role === 'admin');
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setOwnerAuthenticated(session?.user.app_metadata?.role === 'admin');
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
   useEffect(() => {
@@ -163,7 +175,7 @@ export default function App() {
         </nav>
         <div className="header-actions">
           <label className="header-search"><Search size={17}/><input aria-label="Search products" placeholder="Search beauty..." value={search} onChange={(event) => setSearch(event.target.value)}/></label>
-          <button className="admin-entry" onClick={() => setAdminOpen(true)}>Owner</button><button className="icon-button bag-button" aria-label={`Shopping bag, ${count} items`} onClick={() => setCartOpen(true)}><ShoppingBag/><span>{count}</span></button>
+          <button className="admin-entry" onClick={() => setAdminOpen(true)}>{ownerAuthenticated ? "Owner tools" : "Owner sign in"}</button><button className="icon-button bag-button" aria-label={`Shopping bag, ${count} items`} onClick={() => setCartOpen(true)}><ShoppingBag/><span>{count}</span></button>
         </div>
       </header>
       <nav className="section-tabs" aria-label="Store sections">
@@ -174,6 +186,7 @@ export default function App() {
           <span className="section-tabs-indicator" style={{ left: 'calc(' + (['home', 'discover', 'shop', 'contact'].indexOf(activeSection) * 25) + '% + 4px)' }} aria-hidden="true" />
         </div>
       </nav>
+      {ownerAuthenticated && <div className="owner-session-banner" role="status"><span><strong>Owner mode active</strong> · You are viewing the customer storefront with business-management access.</span><button type="button" onClick={() => setAdminOpen(true)}>Manage store</button></div>}
       <main>
         <div className="tab-viewport" ref={tabViewportRef} onScroll={(event) => {
           const index = Math.round(event.currentTarget.scrollLeft / Math.max(event.currentTarget.clientWidth, 1));
@@ -358,7 +371,7 @@ export default function App() {
           </div>
         </section>
       </div>}
-      {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
+      {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} onAuthChange={setOwnerAuthenticated} />}
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
       {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
       <Feedback />
