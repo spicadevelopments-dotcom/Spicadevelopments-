@@ -8,6 +8,7 @@ import Checkout from './Checkout';
 import OrderLookup from './OrderLookup';
 import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './cart';
 import Feedback from './Feedback';
+import CustomerCare from './CustomerCare';
 import PromotionBanner from './PromotionBanner';
 import { getProductAvailability } from './product-availability';
 import './showcase.css';
@@ -54,6 +55,7 @@ export default function App() {
     } catch { return []; }
   });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [careProduct, setCareProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
@@ -240,7 +242,7 @@ export default function App() {
               <h2 id="product-detail-title">{selectedProduct.name}</h2>
               <div className="product-detail-price-wrap"><strong className="product-detail-price">{formatUGX(selectedProduct.price)}</strong>{selectedProduct.compareAtPrice && <><del>{formatUGX(selectedProduct.compareAtPrice)}</del>{selectedProduct.discountPercent && <span className="product-sale-tag">{selectedProduct.discountPercent}% OFF</span>}</>}</div>
               <p>{selectedProduct.description}</p>
-              {(selectedProduct.manufacturer || selectedProduct.ingredients || selectedProduct.usageInstructions || selectedProduct.suitabilityNotes || selectedProduct.informationSource) && (
+              {(selectedProduct.manufacturer || selectedProduct.ingredients || selectedProduct.usageInstructions || selectedProduct.suitabilityNotes || selectedProduct.informationSource || (selectedProduct.expectedTimeframe && selectedProduct.timeframeSource)) && (
                 <section className="product-information" aria-label="Product information">
                   <h3>Product information</h3>
                   {selectedProduct.manufacturer && <div><strong>Manufacturer / brand</strong><p>{selectedProduct.manufacturer}</p></div>}
@@ -248,9 +250,11 @@ export default function App() {
                   {selectedProduct.usageInstructions && <div><strong>Manufacturer usage directions</strong><p>{selectedProduct.usageInstructions}</p></div>}
                   {selectedProduct.suitabilityNotes && <div><strong>Suitability and precautions</strong><p>{selectedProduct.suitabilityNotes}</p></div>}
                   {selectedProduct.informationSource && <p className="product-information-source">Information source: {selectedProduct.informationSource}</p>}
+                  {selectedProduct.expectedTimeframe && selectedProduct.timeframeSource && <div><strong>Documented expected timeframe</strong><p>{selectedProduct.expectedTimeframe}</p><p className="product-information-source">Timeframe source: {selectedProduct.timeframeSource}</p></div>}
                   <p className="product-information-disclaimer">Check the original packaging and manufacturer guidance before use. Information shown here is provided by the store and is not medical advice or a guarantee of results.</p>
                 </section>
               )}
+              <button className="product-detail-wishlist" type="button" onClick={() => setCareProduct(selectedProduct)}>Ask a private question about this product</button>
               <p className={getProductAvailability(selectedProduct) === 'out-of-stock' ? 'product-detail-availability unavailable' : 'product-detail-availability'}>{getProductAvailability(selectedProduct) === 'out-of-stock' ? 'Currently unavailable to order' : 'Available to order'}</p>
               <p className="product-detail-note">Product information is provided as listed by Super Love Beauty. Contact the store if you need additional details before ordering.</p>
               <button className="primary-button product-detail-add" type="button" onClick={() => { add(selectedProduct); setSelectedProduct(null); }} disabled={getProductAvailability(selectedProduct) === 'out-of-stock' || (cart.find((line) => line.product.id === selectedProduct.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><ShoppingBag size={17}/> {getProductAvailability(selectedProduct) === 'out-of-stock' ? 'Unavailable' : 'Add to bag'}</button>
@@ -263,6 +267,7 @@ export default function App() {
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
       {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
       <Feedback />
+      <CustomerCare products={products} selectedProduct={careProduct} onClose={() => setCareProduct(null)} />
     </div>
   );
 }

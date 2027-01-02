@@ -13,6 +13,8 @@ export type CatalogueImportRow = {
   usage_instructions: string;
   suitability_notes: string;
   information_source: string;
+  expected_timeframe: string;
+  timeframe_source: string;
   categoryId?: string | null;
   errors: string[];
 };
@@ -70,7 +72,7 @@ export function parseCatalogueCsv(source: string): CatalogueImportRow[] {
   }
   const indexes = new Map(actualHeaders.map((header, index) => [header, index]));
   return records.slice(1).map((record) => {
-    const get = (key: typeof headers[number]) => record[indexes.get(key) ?? -1]?.trim() ?? '';
+    const get = (key: typeof headers[number] | 'expected_timeframe' | 'timeframe_source') => { const index = indexes.get(key); return index === undefined ? '' : record[index]?.trim() ?? ''; };
     const price = integer(get('price_ugx'));
     const compareAtRaw = get('compare_at_price_ugx');
     const compareAt = compareAtRaw ? integer(compareAtRaw) : null;
@@ -93,7 +95,8 @@ export function parseCatalogueCsv(source: string): CatalogueImportRow[] {
       is_active: active ?? true, is_featured: featured ?? false,
       manufacturer: get('manufacturer'), ingredients: get('ingredients'),
       usage_instructions: get('usage_instructions'), suitability_notes: get('suitability_notes'),
-      information_source: get('information_source'), errors,
+      information_source: get('information_source'), expected_timeframe: get('expected_timeframe'),
+      timeframe_source: get('timeframe_source'), errors,
     };
   });
 }

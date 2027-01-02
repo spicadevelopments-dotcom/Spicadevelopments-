@@ -12,6 +12,7 @@ type ProductRow = {
   stock_quantity: number; is_active: boolean; is_featured: boolean;
   manufacturer: string | null; ingredients: string | null; usage_instructions: string | null;
   suitability_notes: string | null; information_source: string | null;
+  expected_timeframe: string | null; timeframe_source: string | null;
 };
 type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
 type PaymentStatus = 'unverified' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
@@ -45,11 +46,13 @@ type ProductDraft = {
   name: string; category_id: string; description: string; image_url: string;
   price_ugx: string; compare_at_price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
   manufacturer: string; ingredients: string; usage_instructions: string; suitability_notes: string; information_source: string;
+  expected_timeframe: string; timeframe_source: string;
 };
 const emptyDraft: ProductDraft = {
   name: '', category_id: '', description: '', image_url: '', price_ugx: '', compare_at_price_ugx: '',
   stock_quantity: '0', is_active: true, is_featured: false,
   manufacturer: '', ingredients: '', usage_instructions: '', suitability_notes: '', information_source: '',
+  expected_timeframe: '', timeframe_source: '',
 };
 const formatKampalaInput = (value: string) => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value));
@@ -84,6 +87,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [feedbacks, setFeedbacks] = useState<FeedbackRow[]>([]);
   const [feedbackSearch, setFeedbackSearch] = useState('');
   const [feedbackCategory, setFeedbackCategory] = useState<'all' | FeedbackRow['category']>('all');
+  const [feedbackReplies, setFeedbackReplies] = useState<Record<string, string>>({});
   const visibleFeedback = useMemo(
     () => filterFeedback(feedbacks, feedbackSearch, feedbackCategory),
     [feedbacks, feedbackSearch, feedbackCategory],
@@ -110,10 +114,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     try {
       const [categoryResult, productResult, orderResult, discountResult, feedbackResult, campaignResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
-        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source').order('created_at', { ascending: false }),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source,expected_timeframe,timeframe_source').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
-        supabase.from('feedback_submissions').select('id,name,email,rating,category,message,created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('feedback_submissions').select('id,name,email,phone,rating,category,message,submission_type,product_id,status,owner_reply,owner_reply_saved_at,created_at').order('created_at', { ascending: false }).limit(100),
         supabase.from('promotion_campaigns').select('id,name,description,discount_percent,starts_at,ends_at,banner_image_url,is_active').order('created_at', { ascending: false }).limit(50),
       ]);
       if (categoryResult.error || productResult.error || orderResult.error || discountResult.error || feedbackResult.error || campaignResult.error) {
@@ -264,6 +268,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setOrders([]);
       setDiscounts([]);
       setFeedbacks([]);
+      setFeedbackReplies({});
       setCampaigns([]);
       setCampaignDraft(emptyCampaign);
       setEditingCampaignId(null);
@@ -330,6 +335,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       manufacturer: product.manufacturer ?? '', ingredients: product.ingredients ?? '',
       usage_instructions: product.usage_instructions ?? '', suitability_notes: product.suitability_notes ?? '',
       information_source: product.information_source ?? '',
+      expected_timeframe: product.expected_timeframe ?? '', timeframe_source: product.timeframe_source ?? '',
     });
     setError('');
   }
@@ -359,6 +365,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         manufacturer: draft.manufacturer.trim() || null, ingredients: draft.ingredients.trim() || null,
         usage_instructions: draft.usage_instructions.trim() || null, suitability_notes: draft.suitability_notes.trim() || null,
         information_source: draft.information_source.trim() || null,
+        expected_timeframe: draft.expected_timeframe.trim() || null,
+        timeframe_source: draft.timeframe_source.trim() || null,
       };
       const result = editingId
         ? await supabase.from('products').update(values).eq('id', editingId)
@@ -428,6 +436,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           usage_instructions: row.usage_instructions.trim() || null,
           suitability_notes: row.suitability_notes.trim() || null,
           information_source: row.information_source.trim() || null,
+          expected_timeframe: row.expected_timeframe.trim() || null,
+          timeframe_source: row.timeframe_source.trim() || null,
         });
         if (result.error) failures.push(`${row.name}: database rejected this row.`);
         else imported += 1;
@@ -448,8 +458,28 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+
+  async function updateCustomerCare(feedback: FeedbackRow, values: { status?: FeedbackRow['status']; owner_reply?: string }) {
+    if (!supabase) return;
+    setBusy(true);
+    setError('');
+    try {
+      const update = {
+        ...values,
+        ...(values.owner_reply !== undefined ? { owner_reply_saved_at: values.owner_reply.trim() ? new Date().toISOString() : null } : {}),
+      };
+      const { error: updateError } = await supabase.from('feedback_submissions').update(update).eq('id', feedback.id);
+      if (updateError) setError('Could not update this customer message. Check administrator access and try again.');
+      else { setNotice('Customer message updated.'); await loadData(); }
+    } catch {
+      setError('A connection problem prevented the customer message from being updated.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function downloadCatalogueTemplate() {
-    const header = 'name,category,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source';
+    const header = 'name,category,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source,expected_timeframe,timeframe_source';
     const example = 'Example product,Skincare,Short factual description,,25000,,0,true,false,,,,,';
     const blob = new Blob([`\\uFEFF${header}\\n${example}\\n`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -665,6 +695,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                 <label>Manufacturer usage directions<textarea rows={3} maxLength={3000} value={draft.usage_instructions} onChange={(e) => setDraft({...draft,usage_instructions:e.target.value})} placeholder="Use only the directions supplied with the product"/></label>
                 <label>Suitability / precautions from the label<textarea rows={3} maxLength={3000} value={draft.suitability_notes} onChange={(e) => setDraft({...draft,suitability_notes:e.target.value})} placeholder="Include only documented warnings or suitability information"/></label>
                 <label>Information source<input maxLength={500} value={draft.information_source} onChange={(e) => setDraft({...draft,information_source:e.target.value})} placeholder="Product label, manufacturer leaflet or official website"/></label>
+                <label>Expected timeframe (optional)<textarea rows={2} maxLength={500} value={draft.expected_timeframe} onChange={(e) => setDraft({...draft,expected_timeframe:e.target.value})} placeholder="Only a documented timeframe from a reliable product-specific source"/></label>
+                <label>Timeframe evidence source<input maxLength={500} value={draft.timeframe_source} onChange={(e) => setDraft({...draft,timeframe_source:e.target.value})} placeholder="Exact manufacturer or credible evidence source"/></label>
+                <p className="admin-muted">Do not promise a result or enter a timeframe based on guesswork, testimonials or general assumptions. The timeframe is shown to customers only when its source is also provided.</p>
               </div>
               <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Original price (optional)<input type="number" min="1" step="1" value={draft.compare_at_price_ugx} onChange={(e) => setDraft({...draft,compare_at_price_ugx:e.target.value})}/></label></div>
               <p className="admin-muted">For a package or gift set, add it as its own product with its package price and package stock. The original price can show the value customers save.</p>
@@ -778,7 +811,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         </section>
         <section className="admin-card admin-feedback-card">
           <div className="admin-orders-heading">
-            <div><h3>Customer feedback <span>({feedbacks.length})</span></h3><p>Latest 100 submissions. Only authorised store administrators can view these messages.</p></div>
+            <div><h3>Customer care inbox <span>({feedbacks.length})</span></h3><p>Private questions, product comments and general feedback. Messages are visible only to authorised administrators.</p></div>
             <button className="admin-secondary" type="button" disabled={busy} onClick={() => void loadData()}><RefreshCw size={14}/> Refresh</button>
           </div>
           <div className="admin-feedback-filters">
@@ -791,8 +824,22 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           {visibleFeedback.length === 0 ? <p className="admin-muted">{feedbacks.length === 0 ? 'No customer feedback has been submitted yet.' : 'No feedback matches this search and category.'}</p> : <div className="admin-feedback-list">
             {visibleFeedback.map((feedback) => <article className="admin-feedback-item" key={feedback.id}>
               <div className="admin-feedback-top"><div><strong>{feedback.name?.trim() || 'Anonymous customer'}</strong><small>{feedback.email || 'No email provided'} · {formatFeedbackDate(feedback.created_at)}</small></div><span className="admin-feedback-rating" aria-label={`${feedback.rating} out of 5 stars`}>★ {feedback.rating}/5</span></div>
-              <span className="admin-feedback-category">{feedbackCategoryLabels[feedback.category]}</span>
+              <span className="admin-feedback-category">{feedback.submission_type === 'private_question' ? 'Private question' : feedback.submission_type === 'product_comment' ? 'Product comment' : feedbackCategoryLabels[feedback.category]}</span>
+              {feedback.product_id && <small>Product: {products.find((item) => item.id === feedback.product_id)?.name ?? 'Product no longer available'}</small>}
+              <small>Message status: {feedback.status ?? 'new'}</small>
               <p>{feedback.message}</p>
+              {feedback.phone && <small>Phone: {feedback.phone}</small>}
+              <label className="admin-feedback-reply">Owner reply (saved privately)
+                <textarea rows={3} maxLength={2000} value={feedbackReplies[feedback.id] ?? feedback.owner_reply ?? ''} onChange={(event) => setFeedbackReplies((current) => ({ ...current, [feedback.id]: event.target.value }))} placeholder="Write a helpful response. This is not sent automatically." />
+              </label>
+              <div className="admin-feedback-actions">
+                <label>Status<select value={feedback.status ?? 'new'} disabled={busy} onChange={(event) => void updateCustomerCare(feedback, { status: event.target.value as FeedbackRow['status'] })}>
+                  <option value="new">New</option><option value="in_review">In review</option><option value="answered">Answered</option><option value="resolved">Resolved</option>
+                </select></label>
+                <button className="admin-secondary" type="button" disabled={busy} onClick={() => void updateCustomerCare(feedback, { owner_reply: feedbackReplies[feedback.id] ?? feedback.owner_reply ?? '' })}>Save reply</button>
+                {feedback.email && <a className="admin-secondary" href={'mailto:' + feedback.email + '?subject=' + encodeURIComponent('Super Love Beauty — response to your message') + '&body=' + encodeURIComponent(feedbackReplies[feedback.id] ?? feedback.owner_reply ?? '')}>Open email</a>}
+                {feedback.phone && <a className="admin-secondary" href={'https://wa.me/' + feedback.phone.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(feedbackReplies[feedback.id] ?? feedback.owner_reply ?? '')} target="_blank" rel="noreferrer">Open WhatsApp</a>}
+              </div>
             </article>)}
           </div>}
         </section>
