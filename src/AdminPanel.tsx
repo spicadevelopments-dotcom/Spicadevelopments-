@@ -105,6 +105,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       }
     });
     async function checkSession() {
+      if (!client) { setChecking(false); return; }
       if (recoverySession) {
         setChecking(false);
         return;
