@@ -78,7 +78,10 @@ button, input, select, textarea { font-family: var(--font-body); }
   .story-section > p:last-child { font-size: 14px; }
   .product-info h3 { font-size: 17px; }
   .product-description { font-size: 12px; line-height: 1.55; }
-  .product-buy { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  /* Keep price and Add action on separate lines in narrow two-column product cards. */
+  .product-buy { align-items: flex-start; flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .product-buy .product-price-stack { min-width: 0; }
+  .product-buy button { align-self: flex-start; }
   .product-buy button { padding: 9px 11px; }
   .benefits small { font-size: 11px; }
   .eyebrow { font-size: 10px; }
