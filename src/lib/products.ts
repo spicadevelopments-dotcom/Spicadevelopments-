@@ -10,6 +10,11 @@ export type ProductRow = {
   price_ugx: number;
   is_featured: boolean;
   stock_quantity: number;
+  manufacturer?: string | null;
+  ingredients?: string | null;
+  usage_instructions?: string | null;
+  suitability_notes?: string | null;
+  information_source?: string | null;
   compare_at_price_ugx?: number | null;
   categories?: { name: string } | null;
 };
@@ -25,6 +30,11 @@ export function mapProductRow(row: ProductRow): Product {
     image: row.image_url ?? '',
     featured: row.is_featured,
     stockQuantity: row.stock_quantity,
+    manufacturer: row.manufacturer ?? undefined,
+    ingredients: row.ingredients ?? undefined,
+    usageInstructions: row.usage_instructions ?? undefined,
+    suitabilityNotes: row.suitability_notes ?? undefined,
+    informationSource: row.information_source ?? undefined,
     compareAtPrice,
     discountPercent: compareAtPrice ? Math.round((compareAtPrice - row.price_ugx) / compareAtPrice * 100) : undefined,
   };
@@ -35,7 +45,7 @@ export async function fetchActiveProducts(): Promise<Product[]> {
 
   const [{ data, error }, { data: campaign, error: campaignError }] = await Promise.all([
     supabase.from('products')
-    .select('id,name,description,image_url,price_ugx,compare_at_price_ugx,is_featured,stock_quantity,categories(name)')
+    .select('id,name,description,image_url,price_ugx,compare_at_price_ugx,is_featured,stock_quantity,manufacturer,ingredients,usage_instructions,suitability_notes,information_source,categories(name)')
     .eq('is_active', true)
     .order('created_at', { ascending: false }),
     supabase.from('promotion_campaigns').select('name,discount_percent,ends_at').eq('is_active', true).lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
