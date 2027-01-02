@@ -65,7 +65,7 @@ const parseKampalaInput = (value: string) => new Date(`${value}:00+03:00`);
 const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export default function AdminPanel({ onClose }: { onClose: () => void }) {
+export default function AdminPanel({ onClose, onAuthChange }: { onClose: () => void; onAuthChange: (authenticated: boolean) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [recoverySession, setRecoverySession] = useState(() => ['recovery', 'invite'].includes(new URLSearchParams(window.location.hash.slice(1)).get('type') ?? ''));
@@ -168,6 +168,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           return;
         }
         setSignedIn(true);
+        onAuthChange(true);
         await loadData();
       } catch {
         if (active) setError('A connection problem prevented administrator access from being checked.');
@@ -249,6 +250,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         setError('This account is not authorised to manage the store.');
       } else {
         setSignedIn(true);
+        onAuthChange(true);
         setNotice('Owner access verified.');
         await loadData();
       }
@@ -264,6 +266,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     try {
       if (supabase) await supabase.auth.signOut();
       setSignedIn(false);
+      onAuthChange(false);
       setProducts([]);
       setCategories([]);
       setOrders([]);
