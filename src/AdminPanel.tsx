@@ -80,7 +80,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError('');
     try {
-      const [categoryResult, productResult, orderResult, discountResult] = await Promise.all([
+      const [categoryResult, productResult, orderResult, discountResult, feedbackResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
         supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
