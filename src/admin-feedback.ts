@@ -8,6 +8,12 @@ export type FeedbackRow = {
   category: FeedbackCategory;
   message: string;
   created_at: string;
+  phone?: string | null;
+  submission_type?: 'feedback' | 'private_question' | 'product_comment';
+  product_id?: string | null;
+  status?: 'new' | 'in_review' | 'answered' | 'resolved';
+  owner_reply?: string | null;
+  owner_replied_at?: string | null;
 };
 
 export const feedbackCategoryLabels: Record<FeedbackCategory, string> = {
