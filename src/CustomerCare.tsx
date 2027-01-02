@@ -24,10 +24,16 @@ export default function CustomerCare({ products, selectedProduct, onClose }: Pro
   const activeProductId = selectedProduct && !open ? selectedProduct.id : productId;
 
   useEffect(() => {
-    const openEnquiry = () => start('private_question');
+    const openEnquiry = () => {
+      setType('private_question');
+      setProductId(selectedProduct?.id ?? '');
+      setOpen(true);
+      setError('');
+      setSubmitted(false);
+    };
     window.addEventListener('slb:open-customer-care', openEnquiry);
     return () => window.removeEventListener('slb:open-customer-care', openEnquiry);
-  }, []);
+  }, [selectedProduct]);
 
   function start(nextType: CareType) {
     setType(nextType);
