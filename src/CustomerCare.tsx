@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Send, X } from 'lucide-react';
 import type { Product } from './catalog';
 import { supabase } from './lib/supabase';
 
-type Props = { products: Product[]; selectedProduct?: Product | null; }
+type Props = { products: Product[]; selectedProduct?: Product | null; onClose?: () => void };
 type CareType = 'private_question' | 'product_comment';
 
-export default function CustomerCare({ products, selectedProduct }: Props) {
+export default function CustomerCare({ products, selectedProduct, onClose }: Props) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<CareType>(selectedProduct ? 'private_question' : 'private_question');
+  const [type, setType] = useState<CareType>('private_question');
   const [productId, setProductId] = useState(selectedProduct?.id ?? '');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -18,6 +18,15 @@ export default function CustomerCare({ products, selectedProduct }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    setType('private_question');
+    setProductId(selectedProduct.id);
+    setOpen(true);
+    setError('');
+    setSubmitted(false);
+  }, [selectedProduct]);
 
   function start(nextType: CareType) {
     setType(nextType);
@@ -55,10 +64,9 @@ export default function CustomerCare({ products, selectedProduct }: Props) {
 
   function close() {
     setOpen(false);
-    if (submitted) {
-      setName(''); setEmail(''); setPhone(''); setMessage(''); setRating(5); setSubmitted(false);
-    }
+    if (submitted) { setName(''); setEmail(''); setPhone(''); setMessage(''); setRating(5); setSubmitted(false); }
     setError('');
+    if (selectedProduct) onClose?.();
   }
 
   return <>
