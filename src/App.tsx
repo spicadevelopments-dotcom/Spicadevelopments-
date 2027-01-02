@@ -242,7 +242,7 @@ export default function App() {
               <h2 id="product-detail-title">{selectedProduct.name}</h2>
               <div className="product-detail-price-wrap"><strong className="product-detail-price">{formatUGX(selectedProduct.price)}</strong>{selectedProduct.compareAtPrice && <><del>{formatUGX(selectedProduct.compareAtPrice)}</del>{selectedProduct.discountPercent && <span className="product-sale-tag">{selectedProduct.discountPercent}% OFF</span>}</>}</div>
               <p>{selectedProduct.description}</p>
-              {(selectedProduct.manufacturer || selectedProduct.ingredients || selectedProduct.usageInstructions || selectedProduct.suitabilityNotes || selectedProduct.informationSource) && (
+              {(selectedProduct.manufacturer || selectedProduct.ingredients || selectedProduct.usageInstructions || selectedProduct.suitabilityNotes || selectedProduct.informationSource || (selectedProduct.expectedTimeframe && selectedProduct.timeframeSource)) && (
                 <section className="product-information" aria-label="Product information">
                   <h3>Product information</h3>
                   {selectedProduct.manufacturer && <div><strong>Manufacturer / brand</strong><p>{selectedProduct.manufacturer}</p></div>}
@@ -250,6 +250,7 @@ export default function App() {
                   {selectedProduct.usageInstructions && <div><strong>Manufacturer usage directions</strong><p>{selectedProduct.usageInstructions}</p></div>}
                   {selectedProduct.suitabilityNotes && <div><strong>Suitability and precautions</strong><p>{selectedProduct.suitabilityNotes}</p></div>}
                   {selectedProduct.informationSource && <p className="product-information-source">Information source: {selectedProduct.informationSource}</p>}
+                  {selectedProduct.expectedTimeframe && selectedProduct.timeframeSource && <div><strong>Documented expected timeframe</strong><p>{selectedProduct.expectedTimeframe}</p><p className="product-information-source">Timeframe source: {selectedProduct.timeframeSource}</p></div>}
                   <p className="product-information-disclaimer">Check the original packaging and manufacturer guidance before use. Information shown here is provided by the store and is not medical advice or a guarantee of results.</p>
                 </section>
               )}
@@ -262,12 +263,11 @@ export default function App() {
           </div>
         </section>
       </div>}
-      {careProduct && <div className="customer-care-product-trigger"><button type="button" onClick={() => setCareProduct(null)} aria-label="Close product question">×</button><CustomerCare products={products} selectedProduct={careProduct}/></div>}
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
       {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
       <Feedback />
-      <CustomerCare products={products} selectedProduct={null} />
+      <CustomerCare products={products} selectedProduct={careProduct} onClose={() => setCareProduct(null)} />
     </div>
   );
 }
