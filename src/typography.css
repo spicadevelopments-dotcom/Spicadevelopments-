@@ -1,7 +1,7 @@
 /* Professional typography refinement — preserve the existing DM Sans / Playfair Display brand pairing. */
 :root {
   --font-body: 'DM Sans', sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: 'DM Sans', Arial, sans-serif;
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
@@ -87,3 +87,13 @@ button, input, select, textarea { font-family: var(--font-body); }
   .eyebrow { font-size: 10px; }
   .admin-panel { font-size: 14px; }
 }
+
+
+/* Unified professional sans-serif typography across the storefront and admin experience. */
+:root { --font-display: var(--font-body); }
+h1, h2, h3, h4, .wordmark-script, .footer-brand, .hero-footnote, .hero-caption, .section-heading > p, .story-section h2, .drawer-heading h2, .empty-cart h3, .admin-header h2, .admin-login h3, .admin-card h3, .checkout-heading h2 { font-family: var(--font-body); font-style: normal; letter-spacing: -.035em; }
+h1, h2, h3 { font-weight: 700; }
+.hero h1 { letter-spacing: -.045em; line-height: 1.04; }
+.section-heading h2, .story-section h2, .contact-section h2 { font-weight: 700; letter-spacing: -.04em; }
+.product-info h3 { font-family: var(--font-body); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+.drawer-heading h2, .admin-header h2, .checkout-heading h2 { font-weight: 700; }
