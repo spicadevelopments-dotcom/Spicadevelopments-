@@ -178,7 +178,7 @@ export default function AdminPanel({ onClose, onAuthChange }: { onClose: () => v
     }
     void checkSession();
     return () => { active = false; subscription.unsubscribe(); };
-  }, [loadData, recoverySession]);
+  }, [loadData, recoverySession, onAuthChange]);
 
   async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
