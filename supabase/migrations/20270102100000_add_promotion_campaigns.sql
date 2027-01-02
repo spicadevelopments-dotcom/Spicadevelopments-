@@ -221,7 +221,7 @@ begin
     'currency', 'UGX'
   );
 end;
-$function$
+$function$;
 
 revoke all on function public.create_store_order(jsonb,jsonb,integer,text,uuid,text) from public;
-grant execute on function public.create_store_order(jsonb,jsonb,text,uuid,text) to service_role;
+grant execute on function public.create_store_order(jsonb,jsonb,integer,text,uuid,text) to service_role;
