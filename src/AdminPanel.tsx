@@ -95,8 +95,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let active = true;
-    if (!supabase) return () => { active = false; };
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const client = supabase;
+    if (!client) return () => { active = false; };
+    const { data: { subscription } } = client.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         setRecoverySession(true);
         setForgotMode(false);
@@ -109,14 +110,14 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         return;
       }
       try {
-        const { data, error: authError } = await supabase.auth.getUser();
+        const { data, error: authError } = await client.auth.getUser();
         if (!active) return;
         if (authError || !data.user) {
           setChecking(false);
           return;
         }
         if (data.user.app_metadata?.role !== 'admin') {
-          await supabase.auth.signOut();
+          await client.auth.signOut();
           if (active) setError('This account does not have owner administrator access.');
           return;
         }
