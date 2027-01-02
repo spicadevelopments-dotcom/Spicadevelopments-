@@ -21,6 +21,13 @@ describe('parseCatalogueCsv', () => {
     expect(() => parseCatalogueCsv('name,price_ugx\nItem,100')).toThrow(/missing/i);
   });
 
+  it('accepts optional timeframe columns and preserves legacy CSV templates', () => {
+    const rows = parseCatalogueCsv(`${header},expected_timeframe,timeframe_source\\nItem,,,,100,,,,,,,,,,Several weeks when stated by manufacturer,Official product leaflet`);
+    expect(rows[0]).toMatchObject({ expected_timeframe: 'Several weeks when stated by manufacturer', timeframe_source: 'Official product leaflet' });
+    const legacyRows = parseCatalogueCsv(`${header}\\nItem,,,,100,,,,,,,,,`);
+    expect(legacyRows[0]).toMatchObject({ expected_timeframe: '', timeframe_source: '' });
+  });
+
   it('uses safe defaults for blank optional stock and visibility fields', () => {
     const rows = parseCatalogueCsv(`${header}\nItem,,,,100,,,,,,,,,`);
     expect(rows[0]).toMatchObject({ stock_quantity: 0, is_active: true, is_featured: false, errors: [] });
