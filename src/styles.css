@@ -207,3 +207,8 @@ html { scroll-behavior: smooth; }
 .tab-panel { flex:0 0 100%; width:100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; }
 .section-tab { appearance:none; border:0; background:transparent; cursor:pointer; }
 @media(prefers-reduced-motion:reduce) { .tab-viewport { scroll-behavior:auto; scroll-snap-type:x proximity; } }
+
+
+/* Keep the coloured footer band compact while preserving room for its links. */
+.site-footer{padding-top:20px;padding-bottom:20px;gap:14px}
+@media(max-width:640px){.site-footer{padding:18px 6% 58px;gap:8px}}

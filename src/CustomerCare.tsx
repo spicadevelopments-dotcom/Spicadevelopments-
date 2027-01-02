@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Send, X } from 'lucide-react';
 import type { Product } from './catalog';
 import { supabase } from './lib/supabase';
@@ -22,6 +22,18 @@ export default function CustomerCare({ products, selectedProduct, onClose }: Pro
   const isOpen = open || Boolean(selectedProduct);
   const activeType: CareType = selectedProduct && !open ? 'private_question' : type;
   const activeProductId = selectedProduct && !open ? selectedProduct.id : productId;
+
+  useEffect(() => {
+    const openEnquiry = () => {
+      setType('private_question');
+      setProductId(selectedProduct?.id ?? '');
+      setOpen(true);
+      setError('');
+      setSubmitted(false);
+    };
+    window.addEventListener('slb:open-customer-care', openEnquiry);
+    return () => window.removeEventListener('slb:open-customer-care', openEnquiry);
+  }, [selectedProduct]);
 
   function start(nextType: CareType) {
     setType(nextType);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Clock3, Heart, MapPin, Menu, MessageCircle, Minus, Navigation, Phone, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { formatUGX, products as demoProducts, type Product } from './catalog';
 import { fetchActiveProducts } from './lib/products';
 import { isSupabaseConfigured } from './lib/supabase';
@@ -176,7 +176,6 @@ export default function App() {
           if (nextSection) setActiveSection(nextSection);
         }}>
           <section className="tab-panel" id="home" aria-label="Home">
-        <PromotionBanner />
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow"><Sparkles size={15}/> YOUR NUMBER ONE BEAUTY SPOT</p>
@@ -198,6 +197,7 @@ export default function App() {
         </section>
           </section>
           <section className="tab-panel" id="discover" aria-label="Discover Super Love Beauty">
+        <PromotionBanner />
         <section className="showcase-intro section-wrap" aria-label="Discover Super Love Beauty">
           <p className="eyebrow">MORE THAN A SHOPPING BAG</p>
           <h2>Explore everything Super Love <em>has to offer.</em></h2>
@@ -212,7 +212,7 @@ export default function App() {
           </div>
           <div className="guided-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); navigateToSection('shop'); }}>
+              <button className="guided-discovery-card" key={item} type="button" onClick={() => setCategory(item)}>
                 <span className="guided-discovery-icon" aria-hidden="true">{item.slice(0, 1).toUpperCase()}</span>
                 <span className="guided-discovery-card-copy"><strong>{item}</strong><small>Explore {products.filter((product) => product.category === item).length} listed {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small></span>
                 <ArrowRight size={18} aria-hidden="true" />
@@ -225,10 +225,29 @@ export default function App() {
           <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
           <div className="category-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => { setCategory(item); navigateToSection('shop'); }}>
+              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => setCategory(item)}>
                 <span>{item.slice(0, 1).toUpperCase()}</span><strong>{item}</strong><small>{products.filter((product) => product.category === item).length} {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small><ArrowRight size={16}/>
               </button>
             ))}
+          </div>
+        </section>
+        <section className="discover-catalogue section-wrap" aria-labelledby="discover-catalogue-title">
+          <div className="section-heading"><div><p className="eyebrow">THE COMPLETE COLLECTION</p><h2 id="discover-catalogue-title">Explore all <em>products</em></h2></div><p>Browse every product currently listed by the store, including limited offers.</p></div>
+          <div className="shop-toolbar">
+            <div className="category-tabs" aria-label="Filter discovered products">{categories.map((item) => <button key={item} className={category === item ? "category-tab active" : "category-tab"} onClick={() => setCategory(item)}>{item}</button>)}</div>
+            <label className="sort-control">Sort by <select aria-label="Sort discovered products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name</option></select></label>
+          </div>
+          <label className="mobile-catalog-search"><Search size={17}/><input aria-label="Search discovered products" placeholder="Search products and categories..." value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={16}/></button>}</label>
+          <p className="catalog-result-count" aria-live="polite">Showing {filtered.length} of {products.length} products</p>
+          {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
+          {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
+          {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
+          <div className="product-grid">
+            {filtered.map((product) => <article className="product-card" key={product.id}>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? "Remove " + product.name + " from wishlist" : "Save " + product.name} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}{getProductAvailability(product) === "out-of-stock" && <span className="product-availability-tag">Currently unavailable</span>}</div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={getProductAvailability(product) === "out-of-stock" || (cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}>{getProductAvailability(product) === "out-of-stock" ? "Unavailable" : <><Plus size={17}/> Add</>}</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
+            </article>)}
+            {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
         </section>
           </section>
@@ -257,7 +276,17 @@ export default function App() {
         <section className="story-section"><div className="story-mark">♡</div><p className="eyebrow">A NOTE FROM SUPER LOVE</p><h2>Your number one<br/><em>beauty spot.</em></h2><p>We believe beauty should feel joyful, personal and full of love. Find your favourites and let a little self-care brighten your day.</p></section>
           </section>
           <section className="tab-panel" id="contact" aria-label="Contact">
-        <section className="contact-section section-wrap"><div><p className="eyebrow">COME SAY HELLO</p><h2>We would love<br/>to hear from you.</h2></div><div className="contact-details"><p><strong>Visit our shop</strong><br/>Kisenyi Tax Park, opposite Gwanda Mall</p><p><strong>Call us</strong><br/><a href="tel:+256741400500">0741 400 500</a></p></div></section>
+        <section className="contact-page section-wrap" aria-labelledby="contact-title">
+          <div className="contact-page-heading"><p className="eyebrow">WE ARE HERE TO HELP</p><h2 id="contact-title">Let's make it<br/><em>easy to reach us.</em></h2><p>Questions about a product, an order or visiting the store? Choose the contact method that works best for you.</p></div>
+          <div className="contact-card-grid">
+            <article className="contact-card contact-card-primary"><span className="contact-card-icon"><MessageCircle size={22}/></span><p className="eyebrow">QUICK RESPONSE</p><h3>Chat with us on WhatsApp</h3><p>Send the store a message about products, availability or your order.</p><a className="contact-action contact-action-light" href="https://wa.me/256703294413?text=Hello%20Super%20Love%20Beauty%2C%20I%20have%20an%20enquiry." target="_blank" rel="noreferrer">Message on WhatsApp <ArrowRight size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><Phone size={22}/></span><p className="eyebrow">CALL THE STORE</p><h3>Speak to our team</h3><p>Call us directly if you would prefer to talk.</p><a className="contact-action" href="tel:+256741400500">0741 400 500 <ArrowRight size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><MapPin size={22}/></span><p className="eyebrow">FIND THE STORE</p><h3>Visit Super Love Beauty</h3><p>Kisenyi Tax Park, opposite Gwanda Mall.</p><a className="contact-action" href="https://www.google.com/maps/search/?api=1&query=Kisenyi%20Tax%20Park%2C%20opposite%20Gwanda%20Mall%2C%20Kampala%2C%20Uganda" target="_blank" rel="noreferrer">Get directions <Navigation size={16}/></a></article>
+            <article className="contact-card"><span className="contact-card-icon"><Clock3 size={22}/></span><p className="eyebrow">WHEN TO VISIT</p><h3>Opening hours</h3><p>Hours have not yet been confirmed. Please call or WhatsApp before making a trip.</p><span className="contact-detail-note">Contact us to check today's hours</span></article>
+          </div>
+          <div className="contact-enquiry"><div><p className="eyebrow">A PRIVATE ENQUIRY</p><h3>Rather send us a message here?</h3><p>Use our private enquiry form. Your message is saved for the authorised store team to review.</p></div><button className="primary-button" type="button" onClick={() => window.dispatchEvent(new Event('slb:open-customer-care'))}>Send a private enquiry <ArrowRight size={16}/></button></div>
+          <p className="contact-email-note">Business email: not currently published. We will add it once the store confirms the correct address.</p>
+        </section>
           </section>
         </div>
       </main>
