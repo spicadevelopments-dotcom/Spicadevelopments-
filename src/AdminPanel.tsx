@@ -84,7 +84,6 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const refreshClock = () => setCampaignNow(Date.now());
-    refreshClock();
     const timer = window.setInterval(refreshClock, 60_000);
     return () => window.clearInterval(timer);
   }, []);
