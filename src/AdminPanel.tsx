@@ -53,9 +53,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [signedIn, setSignedIn] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(Boolean(supabase));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(supabase ? '' : 'Connect the Supabase project before using owner tools.');
   const [notice, setNotice] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
@@ -95,11 +95,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let active = true;
-    if (!supabase) {
-      setError('Connect the Supabase project before using owner tools.');
-      setChecking(false);
-      return () => { active = false; };
-    }
+    if (!supabase) return () => { active = false; };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         setRecoverySession(true);
@@ -109,11 +105,6 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     });
     async function checkSession() {
       if (recoverySession) {
-        setChecking(false);
-        return;
-      }
-      if (!supabase) {
-        setError('Connect the Supabase project before using owner tools.');
         setChecking(false);
         return;
       }
