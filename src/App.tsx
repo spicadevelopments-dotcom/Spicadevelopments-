@@ -64,11 +64,22 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    fetchActiveProducts()
-      .then((items) => { if (active) setProducts(items); })
-      .catch((error: unknown) => { if (active) setCatalogError(error instanceof Error ? error.message : 'Unable to load products.'); })
-      .finally(() => { if (active) setCatalogLoading(false); });
-    return () => { active = false; };
+    const refreshProducts = () => {
+      fetchActiveProducts()
+        .then((items) => {
+          if (!active) return;
+          setProducts(items);
+          setCart((current) => current.map((line) => {
+            const updated = items.find((product) => product.id === line.product.id);
+            return updated ? { ...line, product: updated } : line;
+          }));
+        })
+        .catch((error: unknown) => { if (active) setCatalogError(error instanceof Error ? error.message : 'Unable to load products.'); })
+        .finally(() => { if (active) setCatalogLoading(false); });
+    };
+    refreshProducts();
+    const refreshInterval = window.setInterval(refreshProducts, 60_000);
+    return () => { active = false; window.clearInterval(refreshInterval); };
   }, []);
 
   const categories = useMemo(() => {
