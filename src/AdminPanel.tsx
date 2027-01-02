@@ -48,10 +48,14 @@ const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('spicadevelopments@gmail.com');
   const [password, setPassword] = useState('');
+  const [recoverySession, setRecoverySession] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [signedIn, setSignedIn] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(Boolean(supabase));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(supabase ? '' : 'Connect the Supabase project before using owner tools.');
   const [notice, setNotice] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
@@ -91,21 +95,30 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let active = true;
+    const client = supabase;
+    if (!client) return () => { active = false; };
+    const { data: { subscription } } = client.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoverySession(true);
+        setForgotMode(false);
+        setNotice('Verify your new password below to finish account recovery.');
+      }
+    });
     async function checkSession() {
-      if (!supabase) {
-        setError('Connect the Supabase project before using owner tools.');
+      if (!client) { setChecking(false); return; }
+      if (recoverySession) {
         setChecking(false);
         return;
       }
       try {
-        const { data, error: authError } = await supabase.auth.getUser();
+        const { data, error: authError } = await client.auth.getUser();
         if (!active) return;
         if (authError || !data.user) {
           setChecking(false);
           return;
         }
         if (data.user.app_metadata?.role !== 'admin') {
-          await supabase.auth.signOut();
+          await client.auth.signOut();
           if (active) setError('This account does not have owner administrator access.');
           return;
         }
@@ -118,8 +131,63 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       }
     }
     void checkSession();
-    return () => { active = false; };
-  }, [loadData]);
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [loadData, recoverySession]);
+
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError('Supabase is not configured.'); return; }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      });
+      if (resetError) {
+        setError('Could not send the reset email. Check the email address and authentication redirect settings, then try again.');
+      } else {
+        setNotice('If this account exists, a password reset link has been sent to its email address.');
+      }
+    } catch {
+      setError('A connection problem prevented the reset email from being requested. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError('Supabase is not configured.'); return; }
+    if (newPassword.length < 8) { setError('Use a password with at least 8 characters.'); return; }
+    if (newPassword !== confirmPassword) { setError('The passwords do not match.'); return; }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) {
+        setError('Your recovery link is invalid or has expired. Request a new reset link.');
+        return;
+      }
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) {
+        setError('Password could not be updated. The reset link may have expired; request a new one.');
+        return;
+      }
+      await supabase.auth.signOut();
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      setNewPassword('');
+      setConfirmPassword('');
+      setRecoverySession(false);
+      setForgotMode(false);
+      setNotice('Password updated. Sign in with your new password.');
+    } catch {
+      setError('A connection problem prevented the password from being updated. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -375,12 +443,23 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         <div><p className="eyebrow">SUPER LOVE BEAUTY SERVICES</p><h2>Store administration</h2></div>
         <button className="icon-button" onClick={onClose} aria-label="Close administration"><X/></button>
       </header>
-      {checking ? <p className="admin-message">Checking administrator access…</p> : !signedIn ? <form className="admin-login" onSubmit={signIn}>
+      {checking ? <p className="admin-message">Checking administrator access…</p> : recoverySession ? <form className="admin-login" onSubmit={saveNewPassword}>
+        <h3>Set a new password</h3><p>Choose a new password for your owner account.</p>
+        <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)}/></label>
+        <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}/></label>
+        <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
+      </form> : !signedIn ? (forgotMode ? <form className="admin-login" onSubmit={requestPasswordReset}>
+        <h3>Reset your password</h3><p>Enter your owner account email and we’ll send a secure reset link if the account exists.</p>
+        <label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)}/></label>
+        <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setForgotMode(false); setError(''); setNotice(''); }}>Back to sign in</button>
+      </form> : <form className="admin-login" onSubmit={signIn}>
         <h3>Owner sign in</h3><p>Use the owner account provisioned in Supabase Auth.</p>
         <label>Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)}/></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
-      </form> : <>
+        <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setForgotMode(true); setError(''); setNotice(''); }}>Forgot password?</button>
+      </form>) : <>
         <div className="admin-toolbar"><p>Signed in as the store administrator. Product changes are protected by database policies.</p><button className="admin-secondary" onClick={() => void signOut()}><LogOut size={15}/> Sign out</button></div>
         <div className="admin-columns">
           <section className="admin-card"><h3>{editingId ? 'Edit product' : 'Add a product'}</h3>
