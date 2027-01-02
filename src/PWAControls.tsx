@@ -98,7 +98,7 @@ export default function PWAControls() {
     registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
   }
 
-  if (installed || (!installPrompt && !updateAvailable)) return null;
+  if ((!installPrompt || installed) && !updateAvailable) return null;
 
   return (
     <aside
@@ -123,7 +123,7 @@ export default function PWAControls() {
           Update available · Refresh now
         </button>
       )}
-      {installPrompt && (
+      {installPrompt && !installed && (
         <button
           type="button"
           onClick={() => void installApp()}
