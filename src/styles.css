@@ -187,3 +187,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .product-price-stack{display:flex;flex-direction:column;gap:4px;min-width:0}.product-price-stack strong{font-size:12px;color:var(--wine)}.product-price-stack del{font-size:10px;color:var(--muted);font-weight:400}
 .product-detail-price-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}.product-detail-price-wrap .product-detail-price{margin:0}.product-detail-price-wrap del{font-size:13px;color:var(--muted)}
 @media(max-width:640px){.promotion-banner{margin:0;padding:23px 6%;display:grid;gap:18px}.promotion-timer{width:100%}.promotion-time-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.promotion-time-units>div{min-width:0}.promotion-time-units strong{font-size:18px}}
+
+
+/* Sticky section navigator with a smoothly sliding active tab. */
+html { scroll-behavior: smooth; }
+.section-tabs { position: sticky; top: 86px; z-index: 24; background: rgba(255,253,251,.97); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); padding: 0 5%; }
+.section-tabs-track { position: relative; display: flex; align-items: stretch; width: min(100%, 720px); min-height: 48px; margin: 0 auto; }
+.section-tab { position: relative; z-index: 1; display: flex; flex: 1 1 20%; align-items: center; justify-content: center; min-width: 0; padding: 13px 8px 15px; color: var(--muted); font-family: var(--font-body); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; transition: color .22s ease; }
+.section-tab:hover, .section-tab.active { color: var(--wine); }
+.section-tabs-indicator { position: absolute; bottom: 0; width: calc(20% - 8px); height: 3px; border-radius: 3px 3px 0 0; background: var(--rose); transition: left .32s cubic-bezier(.2,.75,.25,1); pointer-events: none; }
+#home, #discover, #shop, #about, #contact { scroll-margin-top: 152px; }
+@media(max-width:640px) { .section-tabs { top: 68px; padding: 0 8px; } .section-tabs-track { min-height: 45px; } .section-tab { padding: 12px 3px 14px; font-size: 11px; } #home, #discover, #shop, #about, #contact { scroll-margin-top: 122px; } }
+@media(prefers-reduced-motion:reduce) { .section-tab, .section-tabs-indicator { transition: none; } html { scroll-behavior: auto; } }
