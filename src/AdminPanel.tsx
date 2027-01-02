@@ -66,6 +66,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
+  const [campaignNow, setCampaignNow] = useState(0);
   const [campaignDraft, setCampaignDraft] = useState<CampaignDraft>(emptyCampaign);
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
   const [feedbacks, setFeedbacks] = useState<FeedbackRow[]>([]);
@@ -80,6 +81,13 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [categoryName, setCategoryName] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const refreshClock = () => setCampaignNow(Date.now());
+    refreshClock();
+    const timer = window.setInterval(refreshClock, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loadData = useCallback(async () => {
     if (!supabase) return;
@@ -570,8 +578,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             <div className="admin-actions"><button className="primary-button" type="submit" disabled={busy}><Save size={15}/>{editingCampaignId ? 'Save campaign' : 'Schedule campaign'}</button>{editingCampaignId && <button type="button" className="admin-secondary" onClick={() => { setEditingCampaignId(null); setCampaignDraft(emptyCampaign); }}>Cancel edit</button>}</div>
           </form>
           <div className="admin-discount-list">{campaigns.map((campaign) => {
-            const now = Date.now(), start = new Date(campaign.starts_at).getTime(), end = new Date(campaign.ends_at).getTime();
-            const status = !campaign.is_active ? 'Paused' : now < start ? 'Scheduled' : now < end ? 'Live' : 'Ended';
+            const start = new Date(campaign.starts_at).getTime(), end = new Date(campaign.ends_at).getTime();
+            const status = !campaign.is_active ? 'Paused' : campaignNow < start ? 'Scheduled' : campaignNow < end ? 'Live' : 'Ended';
             return <article className="admin-discount" key={campaign.id}><div className="admin-discount-copy"><strong>{campaign.name}</strong><span>{campaign.discount_percent}% off storewide</span><small>{new Date(campaign.starts_at).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })} – {new Date(campaign.ends_at).toLocaleString('en-UG', { timeZone: 'Africa/Kampala' })} · {status}</small></div><button className="admin-secondary" type="button" disabled={busy} onClick={() => editCampaign(campaign)}>Edit</button><button className="admin-secondary" type="button" disabled={busy} onClick={() => void toggleCampaign(campaign)}>{campaign.is_active ? 'Pause' : 'Activate'}</button></article>;
           })}{campaigns.length === 0 && <p className="admin-muted">No campaigns yet. Schedule the first promotion above.</p>}</div>
         </section>
