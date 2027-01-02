@@ -23,6 +23,19 @@ export default function App() {
   const [category, setCategory] = useState('All products');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
+  const [activeSection, setActiveSection] = useState('home');
+  useEffect(() => {
+    const sectionIds = ['home', 'discover', 'shop', 'about', 'contact'];
+    const sections = sectionIds.map((id) => document.getElementById(id)).filter((section): section is HTMLElement => section !== null);
+    if (!('IntersectionObserver' in window) || sections.length === 0) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActiveSection(visible.target.id);
+    }, { rootMargin: '-22% 0px -58% 0px', threshold: [0, 0.15, 0.35] });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
       const saved = localStorage.getItem('slb-cart-v1');
@@ -149,6 +162,14 @@ export default function App() {
           <button className="admin-entry" onClick={() => setAdminOpen(true)}>Owner</button><button className="icon-button bag-button" aria-label={`Shopping bag, ${count} items`} onClick={() => setCartOpen(true)}><ShoppingBag/><span>{count}</span></button>
         </div>
       </header>
+      <nav className="section-tabs" aria-label="Store sections">
+        <div className="section-tabs-track">
+          {[['home', 'Home'], ['discover', 'Discover'], ['shop', 'Shop'], ['about', 'Our story'], ['contact', 'Contact']].map(([id, title]) => (
+            <a key={id} href={'#' + id} className={activeSection === id ? 'section-tab active' : 'section-tab'} aria-current={activeSection === id ? 'location' : undefined} onClick={() => setActiveSection(id)}>{title}</a>
+          ))}
+          <span className="section-tabs-indicator" style={{ '--tab-index': ['home', 'discover', 'shop', 'about', 'contact'].indexOf(activeSection) } as React.CSSProperties} aria-hidden="true" />
+        </div>
+      </nav>
       <main>
         <PromotionBanner />
         <section className="hero" id="home">
@@ -170,7 +191,7 @@ export default function App() {
           <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
           <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
         </section>
-        <section className="showcase-intro section-wrap" aria-label="Discover Super Love Beauty">
+        <section className="showcase-intro section-wrap" id="discover" aria-label="Discover Super Love Beauty">
           <p className="eyebrow">MORE THAN A SHOPPING BAG</p>
           <h2>Explore everything Super Love <em>has to offer.</em></h2>
           <p>Browse the collection, discover products and learn what is available. When you find something you love, you can add it to your bag and place an order.</p>
