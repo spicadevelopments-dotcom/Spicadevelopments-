@@ -176,7 +176,6 @@ export default function App() {
           if (nextSection) setActiveSection(nextSection);
         }}>
           <section className="tab-panel" id="home" aria-label="Home">
-        <PromotionBanner />
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow"><Sparkles size={15}/> YOUR NUMBER ONE BEAUTY SPOT</p>
@@ -198,6 +197,7 @@ export default function App() {
         </section>
           </section>
           <section className="tab-panel" id="discover" aria-label="Discover Super Love Beauty">
+        <PromotionBanner />
         <section className="showcase-intro section-wrap" aria-label="Discover Super Love Beauty">
           <p className="eyebrow">MORE THAN A SHOPPING BAG</p>
           <h2>Explore everything Super Love <em>has to offer.</em></h2>
@@ -212,7 +212,7 @@ export default function App() {
           </div>
           <div className="guided-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); navigateToSection('shop'); }}>
+              <button className="guided-discovery-card" key={item} type="button" onClick={() => setCategory(item)}>
                 <span className="guided-discovery-icon" aria-hidden="true">{item.slice(0, 1).toUpperCase()}</span>
                 <span className="guided-discovery-card-copy"><strong>{item}</strong><small>Explore {products.filter((product) => product.category === item).length} listed {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small></span>
                 <ArrowRight size={18} aria-hidden="true" />
@@ -225,10 +225,29 @@ export default function App() {
           <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
           <div className="category-discovery-grid">
             {categories.filter((item) => item !== 'All products').map((item) => (
-              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => { setCategory(item); navigateToSection('shop'); }}>
+              <button className={category === item ? 'category-tile active' : 'category-tile'} key={item} onClick={() => setCategory(item)}>
                 <span>{item.slice(0, 1).toUpperCase()}</span><strong>{item}</strong><small>{products.filter((product) => product.category === item).length} {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small><ArrowRight size={16}/>
               </button>
             ))}
+          </div>
+        </section>
+        <section className="discover-catalogue section-wrap" aria-labelledby="discover-catalogue-title">
+          <div className="section-heading"><div><p className="eyebrow">THE COMPLETE COLLECTION</p><h2 id="discover-catalogue-title">Explore all <em>products</em></h2></div><p>Browse every product currently listed by the store, including limited offers.</p></div>
+          <div className="shop-toolbar">
+            <div className="category-tabs" aria-label="Filter discovered products">{categories.map((item) => <button key={item} className={category === item ? "category-tab active" : "category-tab"} onClick={() => setCategory(item)}>{item}</button>)}</div>
+            <label className="sort-control">Sort by <select aria-label="Sort discovered products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name</option></select></label>
+          </div>
+          <label className="mobile-catalog-search"><Search size={17}/><input aria-label="Search discovered products" placeholder="Search products and categories..." value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={16}/></button>}</label>
+          <p className="catalog-result-count" aria-live="polite">Showing {filtered.length} of {products.length} products</p>
+          {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
+          {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
+          {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
+          <div className="product-grid">
+            {filtered.map((product) => <article className="product-card" key={product.id}>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? "Remove " + product.name + " from wishlist" : "Save " + product.name} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}{getProductAvailability(product) === "out-of-stock" && <span className="product-availability-tag">Currently unavailable</span>}</div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={getProductAvailability(product) === "out-of-stock" || (cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}>{getProductAvailability(product) === "out-of-stock" ? "Unavailable" : <><Plus size={17}/> Add</>}</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
+            </article>)}
+            {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
         </section>
           </section>
