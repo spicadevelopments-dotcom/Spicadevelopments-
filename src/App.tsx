@@ -70,7 +70,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<BeautyArticle | null>(null);
   const [homeCategory, setHomeCategory] = useState('All products');
-  const homeFeatured = useMemo(() => [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 4), [products]);
+  const homeFeatured = useMemo(() => [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)), [products]);
   const homeOffers = useMemo(() => products.filter((product) => Boolean(product.discountPercent)).slice(0, 4), [products]);
   const [careProduct, setCareProduct] = useState<Product | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -202,13 +202,13 @@ export default function App() {
         </section>
         <PromotionBanner />
         <section className="home-featured section-wrap" id="home-featured" aria-labelledby="home-featured-title">
-          <div className="section-heading"><div><p className="eyebrow">A FEW CUSTOMER FAVOURITES</p><h2 id="home-featured-title">The beauty edit <em>right now.</em></h2></div><p>Browse selected products and add your favourites straight to your bag.</p></div>
+          <div className="section-heading"><div><p className="eyebrow">THE STORE'S FEATURED EDIT</p><h2 id="home-featured-title">The beauty edit <em>right now.</em></h2></div><p>Browse selected products and add your favourites straight to your bag.</p></div>
           <div className="home-category-pills" aria-label="Filter Home products">{categories.map((item) => <button type="button" key={item} className={homeCategory === item ? 'active' : ''} onClick={() => setHomeCategory(item)}>{item}</button>)}</div>
           {catalogLoading && <p className="empty-state" role="status">Loading the latest beauty collection…</p>}
           {catalogError && <p className="empty-state" role="alert">{catalogError}</p>}
-          {!catalogLoading && !catalogError && homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).length === 0 && <p className="empty-state">Products selected by the store will appear here. Please check back soon.</p>}
+          {!catalogLoading && !catalogError && homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).slice(0, 4).length === 0 && <p className="empty-state">Products selected by the store will appear here. Please check back soon.</p>}
           <div className="product-grid home-product-grid">
-            {homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).map((product) => <article className="product-card" key={product.id}>
+            {homeFeatured.filter((product) => homeCategory === 'All products' || product.category === homeCategory).slice(0, 4).map((product) => <article className="product-card" key={product.id}>
               <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? 'Remove '+product.name+' from wishlist' : 'Save '+product.name} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}{getProductAvailability(product) === 'out-of-stock' && <span className="product-availability-tag">Currently unavailable</span>}</div>
               <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={getProductAvailability(product) === 'out-of-stock' || (cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}>{getProductAvailability(product) === 'out-of-stock' ? 'Unavailable' : <><Plus size={17}/> Add</>}</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
             </article>)}
