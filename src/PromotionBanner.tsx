@@ -30,7 +30,7 @@ export default function PromotionBanner() {
     return () => { active = false; window.clearInterval(refresh); window.clearInterval(clock); };
   }, []);
 
-  if (!campaign) return null;
+  if (!campaign || now === 0) return null;
   const time = remaining(campaign.ends_at, now);
   if (time.days + time.hours + time.minutes + time.seconds === 0) return null;
   return <section className="promotion-banner" aria-label={campaign.name} style={campaign.banner_image_url ? { backgroundImage: `linear-gradient(90deg,rgba(47,13,29,.91),rgba(47,13,29,.55)),url("${campaign.banner_image_url}")` } : undefined}>
