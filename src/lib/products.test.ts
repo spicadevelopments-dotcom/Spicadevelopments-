@@ -9,6 +9,7 @@ const row: ProductRow = {
   image_url: 'https://example.com/glow.webp',
   price_ugx: 45000,
   is_featured: true,
+  stock_quantity: 6,
   categories: { name: 'Skincare' },
 };
 
@@ -22,6 +23,7 @@ describe('Supabase product mapping', () => {
       description: 'Daily hydrating serum.',
       image: 'https://example.com/glow.webp',
       featured: true,
+      stockQuantity: 6,
       compareAtPrice: undefined,
       discountPercent: undefined,
     });

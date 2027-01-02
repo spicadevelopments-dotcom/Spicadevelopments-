@@ -9,6 +9,7 @@ export type ProductRow = {
   image_url: string | null;
   price_ugx: number;
   is_featured: boolean;
+  stock_quantity: number;
   compare_at_price_ugx?: number | null;
   categories?: { name: string } | null;
 };
@@ -23,6 +24,7 @@ export function mapProductRow(row: ProductRow): Product {
     description: row.description,
     image: row.image_url ?? '',
     featured: row.is_featured,
+    stockQuantity: row.stock_quantity,
     compareAtPrice,
     discountPercent: compareAtPrice ? Math.round((compareAtPrice - row.price_ugx) / compareAtPrice * 100) : undefined,
   };
@@ -33,7 +35,7 @@ export async function fetchActiveProducts(): Promise<Product[]> {
 
   const [{ data, error }, { data: campaign, error: campaignError }] = await Promise.all([
     supabase.from('products')
-    .select('id,name,description,image_url,price_ugx,compare_at_price_ugx,is_featured,categories(name)')
+    .select('id,name,description,image_url,price_ugx,compare_at_price_ugx,is_featured,stock_quantity,categories(name)')
     .eq('is_active', true)
     .order('created_at', { ascending: false }),
     supabase.from('promotion_campaigns').select('name,discount_percent,ends_at').eq('is_active', true).lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),

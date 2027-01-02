@@ -9,6 +9,8 @@ import OrderLookup from './OrderLookup';
 import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './cart';
 import Feedback from './Feedback';
 import PromotionBanner from './PromotionBanner';
+import { getProductAvailability } from './product-availability';
+import './showcase.css';
 
 type CartLine = { product: Product; quantity: number };
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
@@ -102,6 +104,11 @@ export default function App() {
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
   function add(product: Product) {
+    if (getProductAvailability(product) === 'out-of-stock') {
+      setNotice(`${product.name} is currently unavailable to order.`);
+      window.setTimeout(() => setNotice(''), 2200);
+      return;
+    }
     if (!cart.some((line) => line.product.id === product.id) && cart.length >= MAX_CART_LINES) {
       setNotice(`Your bag can contain up to ${MAX_CART_LINES} different products.`);
       window.setTimeout(() => setNotice(''), 2200);
@@ -161,6 +168,29 @@ export default function App() {
           <div><span>♡</span><p><strong>Easy ordering</strong><small>Simple checkout</small></p></div>
           <div><span>⌂</span><p><strong>Your choice</strong><small>Delivery or shop pickup</small></p></div>
         </section>
+        <section className="showcase-intro section-wrap" aria-label="Discover Super Love Beauty">
+          <p className="eyebrow">MORE THAN A SHOPPING BAG</p>
+          <h2>Explore everything Super Love <em>has to offer.</em></h2>
+          <p>Browse the collection, discover products and learn what is available. When you find something you love, you can add it to your bag and place an order.</p>
+          <a href="#shop" className="showcase-text-link">Discover the collection <ArrowRight size={16}/></a>
+        </section>
+        <section className="guided-discovery section-wrap" aria-labelledby="guided-discovery-title">
+          <div className="guided-discovery-heading">
+            <p className="eyebrow">FIND YOUR STARTING POINT</p>
+            <h2 id="guided-discovery-title">What would you like to <em>explore?</em></h2>
+            <p>Choose an area of the collection to see products currently listed by Super Love Beauty. These are browsing categories, not medical recommendations or promises of results.</p>
+          </div>
+          <div className="guided-discovery-grid">
+            {categories.filter((item) => item !== 'All products').map((item) => (
+              <button className="guided-discovery-card" key={item} type="button" onClick={() => { setCategory(item); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                <span className="guided-discovery-icon" aria-hidden="true">{item.slice(0, 1).toUpperCase()}</span>
+                <span className="guided-discovery-card-copy"><strong>{item}</strong><small>Explore {products.filter((product) => product.category === item).length} listed {products.filter((product) => product.category === item).length === 1 ? 'product' : 'products'}</small></span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <p className="guided-discovery-trust"><strong>Want to know more before buying?</strong> Ask the store about a product’s ingredients, manufacturer directions, suitability and the evidence behind any advertised benefits. Product results can vary, and no outcome is guaranteed.</p>
+        </section>
         <section className="category-discovery section-wrap" aria-labelledby="category-title">
           <div className="discovery-heading"><div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Shop by <em>category</em></h2></div><p>Find the little things that make you feel lovely.</p></div>
           <div className="category-discovery-grid">
@@ -184,8 +214,8 @@ export default function App() {
           {!catalogLoading && !catalogError && isSupabaseConfigured && products.length === 0 && <p className="empty-state">Our collection is being prepared. Please check back soon.</p>}
           <div className="product-grid">
             {filtered.map((product) => <article className="product-card" key={product.id}>
-              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? `Remove ${product.name} from wishlist` : `Save ${product.name}`} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}</div>
-              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={(cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><Plus size={17}/> Add</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
+              <div className="product-image"><img src={product.image} alt={product.name} loading="lazy"/><button className="wishlist-button" aria-label={wishlist.includes(product.id) ? `Remove ${product.name} from wishlist` : `Save ${product.name}`} aria-pressed={wishlist.includes(product.id)} onClick={() => setWishlist((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'}/></button>{product.discountPercent && <span className="product-sale-tag">{product.discountPercent}% OFF</span>}{product.featured && !product.discountPercent && <span className="product-tag">LOVED</span>}{getProductAvailability(product) === 'out-of-stock' && <span className="product-availability-tag">Currently unavailable</span>}</div>
+              <div className="product-info"><p className="product-category">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="product-buy"><span className="product-price-stack"><strong>{formatUGX(product.price)}</strong>{product.compareAtPrice && <del>{formatUGX(product.compareAtPrice)}</del>}</span><button onClick={() => add(product)} disabled={getProductAvailability(product) === 'out-of-stock' || (cart.find((line) => line.product.id === product.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}>{getProductAvailability(product) === 'out-of-stock' ? 'Unavailable' : <><Plus size={17}/> Add</>}</button></div><button className="product-details-link" type="button" onClick={() => setSelectedProduct(product)}>View product details <ArrowRight size={14}/></button></div>
             </article>)}
             {!catalogLoading && products.length > 0 && filtered.length === 0 && <p className="empty-state">No products match your search. Try another name or category.</p>}
           </div>
@@ -210,8 +240,9 @@ export default function App() {
               <h2 id="product-detail-title">{selectedProduct.name}</h2>
               <div className="product-detail-price-wrap"><strong className="product-detail-price">{formatUGX(selectedProduct.price)}</strong>{selectedProduct.compareAtPrice && <><del>{formatUGX(selectedProduct.compareAtPrice)}</del>{selectedProduct.discountPercent && <span className="product-sale-tag">{selectedProduct.discountPercent}% OFF</span>}</>}</div>
               <p>{selectedProduct.description}</p>
+              <p className={getProductAvailability(selectedProduct) === 'out-of-stock' ? 'product-detail-availability unavailable' : 'product-detail-availability'}>{getProductAvailability(selectedProduct) === 'out-of-stock' ? 'Currently unavailable to order' : 'Available to order'}</p>
               <p className="product-detail-note">Product information is provided as listed by Super Love Beauty. Contact the store if you need additional details before ordering.</p>
-              <button className="primary-button product-detail-add" type="button" onClick={() => { add(selectedProduct); setSelectedProduct(null); }} disabled={(cart.find((line) => line.product.id === selectedProduct.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><ShoppingBag size={17}/> Add to bag</button>
+              <button className="primary-button product-detail-add" type="button" onClick={() => { add(selectedProduct); setSelectedProduct(null); }} disabled={getProductAvailability(selectedProduct) === 'out-of-stock' || (cart.find((line) => line.product.id === selectedProduct.id)?.quantity ?? 0) >= MAX_PRODUCT_QUANTITY}><ShoppingBag size={17}/> {getProductAvailability(selectedProduct) === 'out-of-stock' ? 'Unavailable' : 'Add to bag'}</button>
               <button className="product-detail-wishlist" type="button" aria-pressed={wishlist.includes(selectedProduct.id)} onClick={() => setWishlist((current) => current.includes(selectedProduct.id) ? current.filter((id) => id !== selectedProduct.id) : [...current, selectedProduct.id])}><Heart size={16} fill={wishlist.includes(selectedProduct.id) ? 'currentColor' : 'none'}/>{wishlist.includes(selectedProduct.id) ? 'Saved to wishlist' : 'Save to wishlist'}</button>
             </div>
           </div>
