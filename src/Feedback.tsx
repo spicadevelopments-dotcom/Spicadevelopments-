@@ -46,7 +46,7 @@ export default function Feedback() {
       'Rating: ' + rating + '/5',
       '',
       payload.message,
-    ].join('\\n');
+    ].join('\n');
     setDeliveryText(summary);
     if (!supabase) {
       setError('Feedback storage is temporarily unavailable. You can still send your feedback directly below.');
