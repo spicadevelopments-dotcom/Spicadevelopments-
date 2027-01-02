@@ -60,16 +60,6 @@ export default function Feedback() {
       setError('We could not save your feedback right now. Please send it directly using email or WhatsApp below.');
       return;
     }
-    const summary = [
-      'Super Love Beauty — Website Feedback',
-      'Name: ' + (payload.name || 'Not provided'),
-      'Email: ' + (payload.email || 'Not provided'),
-      'Category: ' + category,
-      'Rating: ' + rating + '/5',
-      '',
-      payload.message,
-    ].join('\n');
-    setDeliveryText(summary);
     setSubmitted(true);
   }
 
