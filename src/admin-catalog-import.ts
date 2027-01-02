@@ -24,7 +24,6 @@ const headers = [
   'stock_quantity', 'is_active', 'is_featured', 'manufacturer', 'ingredients',
   'usage_instructions', 'suitability_notes', 'information_source',
 ] as const;
-const optionalHeaders = ['expected_timeframe', 'timeframe_source'] as const;
 
 function parseCsvRecords(source: string): string[][] {
   const records: string[][] = [];
@@ -73,7 +72,7 @@ export function parseCatalogueCsv(source: string): CatalogueImportRow[] {
   }
   const indexes = new Map(actualHeaders.map((header, index) => [header, index]));
   return records.slice(1).map((record) => {
-    const get = (key: typeof headers[number] | typeof optionalHeaders[number]) => { const index = indexes.get(key); return index === undefined ? '' : record[index]?.trim() ?? ''; };
+    const get = (key: typeof headers[number] | 'expected_timeframe' | 'timeframe_source') => { const index = indexes.get(key); return index === undefined ? '' : record[index]?.trim() ?? ''; };
     const price = integer(get('price_ugx'));
     const compareAtRaw = get('compare_at_price_ugx');
     const compareAt = compareAtRaw ? integer(compareAtRaw) : null;
