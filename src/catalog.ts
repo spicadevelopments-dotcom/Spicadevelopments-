@@ -10,6 +10,11 @@ export type Product = {
   discountPercent?: number;
   campaignDiscountPercent?: number;
   stockQuantity?: number;
+  manufacturer?: string;
+  ingredients?: string;
+  usageInstructions?: string;
+  suitabilityNotes?: string;
+  informationSource?: string;
 };
 
 export const products: Product[] = [

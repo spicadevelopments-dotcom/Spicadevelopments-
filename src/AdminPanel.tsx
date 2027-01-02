@@ -9,6 +9,8 @@ type ProductRow = {
   id: string; name: string; slug: string; category_id: string | null;
   description: string; image_url: string | null; price_ugx: number; compare_at_price_ugx: number | null;
   stock_quantity: number; is_active: boolean; is_featured: boolean;
+  manufacturer: string | null; ingredients: string | null; usage_instructions: string | null;
+  suitability_notes: string | null; information_source: string | null;
 };
 type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
 type PaymentStatus = 'unverified' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
@@ -41,10 +43,12 @@ type OrderRow = {
 type ProductDraft = {
   name: string; category_id: string; description: string; image_url: string;
   price_ugx: string; compare_at_price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
+  manufacturer: string; ingredients: string; usage_instructions: string; suitability_notes: string; information_source: string;
 };
 const emptyDraft: ProductDraft = {
   name: '', category_id: '', description: '', image_url: '', price_ugx: '', compare_at_price_ugx: '',
   stock_quantity: '0', is_active: true, is_featured: false,
+  manufacturer: '', ingredients: '', usage_instructions: '', suitability_notes: '', information_source: '',
 };
 const formatKampalaInput = (value: string) => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value));
@@ -102,7 +106,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     try {
       const [categoryResult, productResult, orderResult, discountResult, feedbackResult, campaignResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
-        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured,manufacturer,ingredients,usage_instructions,suitability_notes,information_source').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
         supabase.from('feedback_submissions').select('id,name,email,rating,category,message,created_at').order('created_at', { ascending: false }).limit(100),
@@ -319,6 +323,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       image_url: product.image_url ?? '', price_ugx: String(product.price_ugx),
       compare_at_price_ugx: product.compare_at_price_ugx === null ? '' : String(product.compare_at_price_ugx),
       stock_quantity: String(product.stock_quantity), is_active: product.is_active, is_featured: product.is_featured,
+      manufacturer: product.manufacturer ?? '', ingredients: product.ingredients ?? '',
+      usage_instructions: product.usage_instructions ?? '', suitability_notes: product.suitability_notes ?? '',
+      information_source: product.information_source ?? '',
     });
     setError('');
   }
@@ -345,6 +352,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         name: draft.name.trim(), slug, category_id: draft.category_id || null,
         description: draft.description.trim(), image_url: draft.image_url.trim() || null,
         price_ugx: price, compare_at_price_ugx: compareAt, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
+        manufacturer: draft.manufacturer.trim() || null, ingredients: draft.ingredients.trim() || null,
+        usage_instructions: draft.usage_instructions.trim() || null, suitability_notes: draft.suitability_notes.trim() || null,
+        information_source: draft.information_source.trim() || null,
       };
       const result = editingId
         ? await supabase.from('products').update(values).eq('id', editingId)
@@ -556,6 +566,14 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
               <label>Product name<input required value={draft.name} onChange={(e) => setDraft({...draft,name:e.target.value})}/></label>
               <label>Category<select value={draft.category_id} onChange={(e) => setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label>Description<textarea rows={3} value={draft.description} onChange={(e) => setDraft({...draft,description:e.target.value})}/></label>
+              <div className="admin-product-info-fields">
+                <p className="admin-muted">Optional product transparency details. Enter information exactly as shown on the product label or in verified manufacturer material. Leave fields blank if you cannot verify them.</p>
+                <label>Manufacturer / brand<input maxLength={160} value={draft.manufacturer} onChange={(e) => setDraft({...draft,manufacturer:e.target.value})} placeholder="As printed on the product"/></label>
+                <label>Ingredients<textarea rows={3} maxLength={4000} value={draft.ingredients} onChange={(e) => setDraft({...draft,ingredients:e.target.value})} placeholder="Copy the ingredient list from the label"/></label>
+                <label>Manufacturer usage directions<textarea rows={3} maxLength={3000} value={draft.usage_instructions} onChange={(e) => setDraft({...draft,usage_instructions:e.target.value})} placeholder="Use only the directions supplied with the product"/></label>
+                <label>Suitability / precautions from the label<textarea rows={3} maxLength={3000} value={draft.suitability_notes} onChange={(e) => setDraft({...draft,suitability_notes:e.target.value})} placeholder="Include only documented warnings or suitability information"/></label>
+                <label>Information source<input maxLength={500} value={draft.information_source} onChange={(e) => setDraft({...draft,information_source:e.target.value})} placeholder="Product label, manufacturer leaflet or official website"/></label>
+              </div>
               <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Original price (optional)<input type="number" min="1" step="1" value={draft.compare_at_price_ugx} onChange={(e) => setDraft({...draft,compare_at_price_ugx:e.target.value})}/></label></div>
               <p className="admin-muted">For a package or gift set, add it as its own product with its package price and package stock. The original price can show the value customers save.</p>
               <div className="admin-form-row"><label>Stock quantity<input type="number" min="0" step="1" required value={draft.stock_quantity} onChange={(e) => setDraft({...draft,stock_quantity:e.target.value})}/></label></div>
