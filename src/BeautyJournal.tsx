@@ -20,7 +20,10 @@ export function BeautyJournal({ onRead }: { onRead: (article: BeautyArticle) => 
         if (!active) return;
         if (queryError) setError('Beauty inspiration is temporarily unavailable.');
         else setArticles((data ?? []) as BeautyArticle[]);
-      }).finally(() => { if (active) setLoading(false); });
+        setLoading(false);
+      }, () => {
+        if (active) { setError('Beauty inspiration is temporarily unavailable.'); setLoading(false); }
+      });
     return () => { active = false; };
   }, []);
   return <section className="beauty-journal section-wrap" aria-labelledby="beauty-journal-title">
