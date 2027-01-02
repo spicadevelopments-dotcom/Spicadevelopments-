@@ -1,0 +1,86 @@
+/* Professional typography refinement — preserve the existing DM Sans / Playfair Display brand pairing. */
+:root {
+  --font-body: 'DM Sans', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 400;
+  font-optical-sizing: auto;
+}
+body { font-family: var(--font-body); font-size: 1rem; line-height: 1.55; }
+button, input, select, textarea { font-family: var(--font-body); }
+:where(p, li, label, input, select, textarea) { line-height: 1.55; }
+:where(.main-nav a, .header-search input, .admin-entry, .primary-button, .category-tab, .result-count, .product-buy button, .footer-track-link) {
+  font-size: max(0.8125rem, 13px);
+}
+.main-nav a { font-weight: 500; letter-spacing: .005em; }
+.hero h1, .section-heading h2, .story-section h2, .contact-section h2,
+.showcase-intro h2, .guided-discovery-heading h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.hero-description, .showcase-intro > p:not(.eyebrow), .guided-discovery-heading > p:last-child,
+.story-section > p:last-child, .contact-details {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.eyebrow { font-size: 11px; line-height: 1.4; letter-spacing: .16em; }
+.section-heading h2, .contact-section h2 { line-height: 1.16; }
+.category-tab { font-weight: 500; }
+.product-category { font-size: 11px; letter-spacing: .11em; line-height: 1.4; }
+.product-info h3 { font-family: var(--font-display); font-size: 19px; line-height: 1.3; font-weight: 500; }
+.product-description { font-size: 13px; line-height: 1.6; min-height: 0; }
+.product-buy strong { font-size: 14px; font-weight: 700; }
+.product-buy button { font-weight: 600; }
+.product-tag, .product-sale-tag { font-size: 10px; letter-spacing: .08em; }
+.benefits strong { font-size: 13px; line-height: 1.35; }
+.benefits small { font-size: 12px; line-height: 1.4; }
+.product-details-link { font-size: 13px; }
+.guided-discovery-card-copy strong { font-size: 15px; }
+.guided-discovery-card-copy small { font-size: 13px; }
+.guided-discovery-trust { font-size: 14px; line-height: 1.7; }
+.admin-panel, .checkout-panel, .cart-drawer { font-family: var(--font-body); }
+.admin-header h2, .admin-login h3, .admin-card h3,
+.checkout-heading h2, .drawer-heading h2 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+.admin-login label, .admin-form label, .checkout-fields label,
+.checkout-full-field, .checkout-choice legend { font-size: 13px; }
+.admin-login input, .admin-form input:not([type=checkbox]):not([type=file]),
+.admin-form select, .admin-form textarea, .admin-category-form input,
+.checkout-form input:not([type=radio]), .checkout-form textarea {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.admin-login > p, .admin-toolbar p { font-size: 14px; line-height: 1.65; }
+.admin-secondary, .admin-icon-button, .admin-error, .admin-notice, .admin-message { font-size: 13px; }
+.admin-product-copy span, .admin-product-copy small, .admin-muted { font-size: 12px; }
+.admin-product-copy strong { font-size: 15px; line-height: 1.35; }
+.checkout-summary { font-size: 14px; line-height: 1.5; }
+.checkout-summary small, .checkout-disclaimer, .checkout-payment-note { font-size: 12px; line-height: 1.6; }
+.checkout-choice label, .checkout-submit-row { font-size: 13px; }
+.checkout-success p { font-size: 14px; line-height: 1.6; }
+.checkout-reference, .checkout-access code { font-size: 12px; }
+.product-information-disclaimer { font-size: 12px; }
+.product-information > div p, .product-information-source { font-size: 14px; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .hero-description, .showcase-intro > p:not(.eyebrow), .guided-discovery-heading > p:last-child,
+  .story-section > p:last-child { font-size: 14px; }
+  .product-info h3 { font-size: 17px; }
+  .product-description { font-size: 12px; line-height: 1.55; }
+  .product-buy { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  .product-buy button { padding: 9px 11px; }
+  .benefits small { font-size: 11px; }
+  .eyebrow { font-size: 10px; }
+  .admin-panel { font-size: 14px; }
+}
