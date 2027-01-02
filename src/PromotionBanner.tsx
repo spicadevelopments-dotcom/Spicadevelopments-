@@ -15,10 +15,11 @@ export default function PromotionBanner() {
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let active = true;
     const load = async () => {
-      const { data, error } = await supabase.from('promotion_campaigns')
+      const { data, error } = await client.from('promotion_campaigns')
         .select('id,name,description,discount_percent,ends_at,banner_image_url')
         .eq('is_active', true).lte('starts_at', new Date().toISOString())
         .gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
