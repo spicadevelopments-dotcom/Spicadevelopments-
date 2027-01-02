@@ -87,7 +87,7 @@ export default function CustomerCare({ products, selectedProduct, onClose }: Pro
               {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
             </select>
           </label>}
-          {type === 'product_comment' && <label>Your rating
+          {activeType === 'product_comment' && <label>Your rating
             <span className="feedback-rating" aria-label={rating + ' out of 5 stars'}>{[1,2,3,4,5].map((value) => <button key={value} type="button" className={value <= rating ? 'selected' : ''} onClick={() => setRating(value)} aria-label={'Rate ' + value + ' out of 5'}>{value}★</button>)}</span>
           </label>}
           <label>{activeType === 'private_question' ? 'Your question' : 'Your product comment'}
