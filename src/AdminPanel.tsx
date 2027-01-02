@@ -7,7 +7,7 @@ import { supabase } from './lib/supabase';
 type Category = { id: string; name: string; slug: string };
 type ProductRow = {
   id: string; name: string; slug: string; category_id: string | null;
-  description: string; image_url: string | null; price_ugx: number;
+  description: string; image_url: string | null; price_ugx: number; compare_at_price_ugx: number | null;
   stock_quantity: number; is_active: boolean; is_featured: boolean;
 };
 type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'out_for_delivery' | 'completed' | 'cancelled';
@@ -40,10 +40,10 @@ type OrderRow = {
 };
 type ProductDraft = {
   name: string; category_id: string; description: string; image_url: string;
-  price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
+  price_ugx: string; compare_at_price_ugx: string; stock_quantity: string; is_active: boolean; is_featured: boolean;
 };
 const emptyDraft: ProductDraft = {
-  name: '', category_id: '', description: '', image_url: '', price_ugx: '',
+  name: '', category_id: '', description: '', image_url: '', price_ugx: '', compare_at_price_ugx: '',
   stock_quantity: '0', is_active: true, is_featured: false,
 };
 const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
@@ -88,7 +88,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     try {
       const [categoryResult, productResult, orderResult, discountResult, feedbackResult, campaignResult] = await Promise.all([
         supabase.from('categories').select('id,name,slug').order('sort_order'),
-        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
+        supabase.from('products').select('id,name,slug,category_id,description,image_url,price_ugx,compare_at_price_ugx,stock_quantity,is_active,is_featured').order('created_at', { ascending: false }),
         supabase.from('orders').select('id,customer_name,customer_phone,customer_email,fulfillment_method,delivery_address_text,payment_method,payment_status,order_status,subtotal_ugx,discount_ugx,total_ugx,discount_code,customer_notes,created_at,order_items(id,product_name,quantity,unit_price_ugx,line_total_ugx)').order('created_at', { ascending: false }).limit(100),
         supabase.from('discounts').select('id,code,description,discount_type,discount_value,minimum_order_ugx,starts_at,ends_at,usage_limit,times_used,is_active').order('created_at', { ascending: false }),
         supabase.from('feedback_submissions').select('id,name,email,rating,category,message,created_at').order('created_at', { ascending: false }).limit(100),
@@ -303,6 +303,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setDraft({
       name: product.name, category_id: product.category_id ?? '', description: product.description,
       image_url: product.image_url ?? '', price_ugx: String(product.price_ugx),
+      compare_at_price_ugx: product.compare_at_price_ugx === null ? '' : String(product.compare_at_price_ugx),
       stock_quantity: String(product.stock_quantity), is_active: product.is_active, is_featured: product.is_featured,
     });
     setError('');
@@ -312,7 +313,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     if (!supabase) return;
     const price = Number(draft.price_ugx), stock = Number(draft.stock_quantity);
-    if (!draft.name.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0) {
+    const compareAt = draft.compare_at_price_ugx.trim() ? Number(draft.compare_at_price_ugx) : null;
+    if (!draft.name.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0
+      || (compareAt !== null && (!Number.isSafeInteger(compareAt) || compareAt <= price))) {
       setError('Enter a product name, a valid whole-number UGX price and a stock quantity of zero or more.');
       return;
     }
@@ -327,7 +330,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       const values = {
         name: draft.name.trim(), slug, category_id: draft.category_id || null,
         description: draft.description.trim(), image_url: draft.image_url.trim() || null,
-        price_ugx: price, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
+        price_ugx: price, compare_at_price_ugx: compareAt, stock_quantity: stock, is_active: draft.is_active, is_featured: draft.is_featured,
       };
       const result = editingId
         ? await supabase.from('products').update(values).eq('id', editingId)
@@ -530,7 +533,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
               <label>Product name<input required value={draft.name} onChange={(e) => setDraft({...draft,name:e.target.value})}/></label>
               <label>Category<select value={draft.category_id} onChange={(e) => setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label>Description<textarea rows={3} value={draft.description} onChange={(e) => setDraft({...draft,description:e.target.value})}/></label>
-              <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Stock quantity<input type="number" min="0" step="1" required value={draft.stock_quantity} onChange={(e) => setDraft({...draft,stock_quantity:e.target.value})}/></label></div>
+              <div className="admin-form-row"><label>Price (UGX)<input type="number" min="0" step="1" required value={draft.price_ugx} onChange={(e) => setDraft({...draft,price_ugx:e.target.value})}/></label><label>Original price (optional)<input type="number" min="1" step="1" value={draft.compare_at_price_ugx} onChange={(e) => setDraft({...draft,compare_at_price_ugx:e.target.value})}/></label></div>
+              <p className="admin-muted">For a package or gift set, add it as its own product with its package price and package stock. The original price can show the value customers save.</p>
+              <div className="admin-form-row"><label>Stock quantity<input type="number" min="0" step="1" required value={draft.stock_quantity} onChange={(e) => setDraft({...draft,stock_quantity:e.target.value})}/></label></div>
               <label>Product image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void uploadImage(e.target.files?.[0])}/></label>
               {draft.image_url && <img className="admin-image-preview" src={draft.image_url} alt="Product preview"/>}
               <label className="admin-check"><input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({...draft,is_active:e.target.checked})}/> Visible in storefront</label>
@@ -543,7 +548,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             {busy && <p className="admin-muted">Saving or loading…</p>}
             <div className="admin-product-list">{products.map((product) => <article className="admin-product" key={product.id}>
               {product.image_url ? <img src={product.image_url} alt=""/> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
-              <div className="admin-product-copy"><strong>{product.name}</strong><span>{formatUGX(product.price_ugx)} · Stock {product.stock_quantity}</span><small>{product.is_active ? 'Visible' : 'Hidden'}{product.is_featured ? ' · Featured' : ''}</small></div>
+              <div className="admin-product-copy"><strong>{product.name}</strong><span>{formatUGX(product.price_ugx)}{product.compare_at_price_ugx ? ` · Was ${formatUGX(product.compare_at_price_ugx)}` : ''} · Stock {product.stock_quantity}</span><small>{product.is_active ? 'Visible' : 'Hidden'}{product.is_featured ? ' · Featured' : ''}</small></div>
               <button className="admin-icon-button" aria-label={`Edit ${product.name}`} onClick={() => editProduct(product)}><Save size={16}/></button>
               <button className="admin-icon-button danger" aria-label={`Delete ${product.name}`} onClick={() => void deleteProduct(product)}><Trash2 size={16}/></button>
             </article>)}
