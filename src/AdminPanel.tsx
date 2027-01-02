@@ -824,7 +824,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             {visibleFeedback.map((feedback) => <article className="admin-feedback-item" key={feedback.id}>
               <div className="admin-feedback-top"><div><strong>{feedback.name?.trim() || 'Anonymous customer'}</strong><small>{feedback.email || 'No email provided'} · {formatFeedbackDate(feedback.created_at)}</small></div><span className="admin-feedback-rating" aria-label={`${feedback.rating} out of 5 stars`}>★ {feedback.rating}/5</span></div>
               <span className="admin-feedback-category">{feedback.submission_type === 'private_question' ? 'Private question' : feedback.submission_type === 'product_comment' ? 'Product comment' : feedbackCategoryLabels[feedback.category]}</span>
-              {feedback.product_id && <small>Product ID: {feedback.product_id}</small>}
+              {feedback.product_id && <small>Product: {products.find((item) => item.id === feedback.product_id)?.name ?? 'Product no longer available'}</small>}
+              <small>Message status: {feedback.status ?? 'new'}</small>
               <p>{feedback.message}</p>
               {feedback.phone && <small>Phone: {feedback.phone}</small>}
               <label className="admin-feedback-reply">Owner reply (saved privately)
