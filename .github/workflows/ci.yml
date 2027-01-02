@@ -35,13 +35,19 @@ jobs:
             if (typeof icon.src !== 'string' || !icon.src.startsWith('/icons/')) throw new Error('PWA icon path must be a local /icons/ path');
             const file = 'public' + icon.src;
             if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
-            const svg = fs.readFileSync(file, 'utf8');
-            if (!/<svg\b/.test(svg)) throw new Error('PWA icon is not valid SVG: ' + file);
+            const image = fs.readFileSync(file);
+            if (image.toString('ascii', 0, 4) !== 'RIFF' || image.toString('ascii', 8, 12) !== 'WEBP') {
+              throw new Error('PWA icon is not a valid WebP image: ' + file);
+            }
             if (!icon.sizes || !expected.has(icon.sizes)) throw new Error('Unexpected PWA icon size: ' + icon.sizes);
-            if (icon.type !== 'image/svg+xml') throw new Error('PWA icon MIME type must be image/svg+xml');
+            if (icon.type !== 'image/webp') throw new Error('PWA icon MIME type must be image/webp');
             expected.delete(icon.sizes);
           }
           if (expected.size) throw new Error('Missing required PWA icon sizes: ' + [...expected].join(', '));
+          const html = fs.readFileSync('index.html', 'utf8');
+          if (!html.includes('/icons/super-love-192.webp') || !html.includes('rel="apple-touch-icon"')) {
+            throw new Error('Browser and touch icons must use the supplied Super Love artwork');
+          }
           const controls = fs.readFileSync('src/PWAControls.tsx', 'utf8');
           const worker = fs.readFileSync('public/sw.js', 'utf8');
           for (const marker of ['beforeinstallprompt', 'SKIP_WAITING', 'registrationRef.current?.update']) {
