@@ -15,6 +15,8 @@ export type Product = {
   usageInstructions?: string;
   suitabilityNotes?: string;
   informationSource?: string;
+  expectedTimeframe?: string;
+  timeframeSource?: string;
 };
 
 export const products: Product[] = [
