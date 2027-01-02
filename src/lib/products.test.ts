@@ -22,6 +22,24 @@ describe('Supabase product mapping', () => {
       description: 'Daily hydrating serum.',
       image: 'https://example.com/glow.webp',
       featured: true,
+      compareAtPrice: undefined,
+      discountPercent: undefined,
+    });
+  });
+
+  it('maps an original package price and calculates the displayed saving percentage', () => {
+    expect(mapProductRow({ ...row, compare_at_price_ugx: 60000 })).toMatchObject({
+      price: 45000,
+      compareAtPrice: 60000,
+      discountPercent: 25,
+    });
+  });
+
+  it('ignores an original price that is not higher than the current price', () => {
+    expect(mapProductRow({ ...row, compare_at_price_ugx: 40000 })).toMatchObject({
+      price: 45000,
+      compareAtPrice: undefined,
+      discountPercent: undefined,
     });
   });
 
