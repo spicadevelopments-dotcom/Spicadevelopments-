@@ -46,9 +46,9 @@ const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
-  const [email, setEmail] = useState('spicadevelopments@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [recoverySession, setRecoverySession] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery');
+  const [recoverySession, setRecoverySession] = useState(() => ['recovery', 'invite'].includes(new URLSearchParams(window.location.hash.slice(1)).get('type') ?? ''));
   const [forgotMode, setForgotMode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -98,7 +98,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     const client = supabase;
     if (!client) return () => { active = false; };
     const { data: { subscription } } = client.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
+      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && new URLSearchParams(window.location.hash.slice(1)).get('type') === 'invite')) {
         setRecoverySession(true);
         setForgotMode(false);
         setNotice('Verify your new password below to finish account recovery.');
@@ -444,7 +444,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         <button className="icon-button" onClick={onClose} aria-label="Close administration"><X/></button>
       </header>
       {checking ? <p className="admin-message">Checking administrator access…</p> : recoverySession ? <form className="admin-login" onSubmit={saveNewPassword}>
-        <h3>Set a new password</h3><p>Choose a new password for your owner account.</p>
+        <h3>Set your owner password</h3><p>Create a private password for your owner account. No password is preconfigured.</p>
         <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)}/></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
@@ -454,7 +454,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
         <button className="admin-secondary" type="button" disabled={busy} onClick={() => { setForgotMode(false); setError(''); setNotice(''); }}>Back to sign in</button>
       </form> : <form className="admin-login" onSubmit={signIn}>
-        <h3>Owner sign in</h3><p>Use the owner account provisioned in Supabase Auth.</p>
+        <h3>Owner sign in</h3><p>Sign in with the business owner account. First-time owners should open their secure invitation link to create a password.</p>
         <label>Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)}/></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)}/></label>
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
