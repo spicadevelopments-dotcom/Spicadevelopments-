@@ -46,6 +46,13 @@ const emptyDraft: ProductDraft = {
   name: '', category_id: '', description: '', image_url: '', price_ugx: '', compare_at_price_ugx: '',
   stock_quantity: '0', is_active: true, is_featured: false,
 };
+const formatKampalaInput = (value: string) => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value));
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${fields.year}-${fields.month}-${fields.day}T${fields.hour}:${fields.minute}`;
+};
+const parseKampalaInput = (value: string) => new Date(`${value}:00+03:00`);
+
 const slugify = (value: string) => value.trim().toLowerCase().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -439,9 +446,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   }
 
   function editCampaign(campaign: CampaignRow) {
-    const local = (value: string) => { const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
     setEditingCampaignId(campaign.id);
-    setCampaignDraft({ name: campaign.name, description: campaign.description, discount_percent: String(campaign.discount_percent), starts_at: local(campaign.starts_at), ends_at: local(campaign.ends_at), banner_image_url: campaign.banner_image_url ?? '' });
+    setCampaignDraft({ name: campaign.name, description: campaign.description, discount_percent: String(campaign.discount_percent), starts_at: formatKampalaInput(campaign.starts_at), ends_at: formatKampalaInput(campaign.ends_at), banner_image_url: campaign.banner_image_url ?? '' });
     setError('');
   }
 
@@ -449,8 +455,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     if (!supabase) return;
     const percent = Number(campaignDraft.discount_percent);
-    const start = new Date(campaignDraft.starts_at);
-    const end = new Date(campaignDraft.ends_at);
+    const start = parseKampalaInput(campaignDraft.starts_at);
+    const end = parseKampalaInput(campaignDraft.ends_at);
     if (campaignDraft.name.trim().length < 3 || !Number.isInteger(percent) || percent < 1 || percent > 90 || !campaignDraft.starts_at || !campaignDraft.ends_at || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
       setError('Enter a campaign name, a discount from 1–90%, and a valid start and end time.');
       return;
