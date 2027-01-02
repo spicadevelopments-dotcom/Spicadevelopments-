@@ -7,6 +7,7 @@ import AdminPanel from './AdminPanel';
 import Checkout from './Checkout';
 import OrderLookup from './OrderLookup';
 import { clampProductQuantity, MAX_CART_LINES, MAX_PRODUCT_QUANTITY } from './cart';
+import Feedback from './Feedback';
 
 type CartLine = { product: Product; quantity: number };
 const demoCategories = ['All products', 'Skincare', 'Makeup', 'Body care', 'Accessories'];
@@ -132,6 +133,7 @@ export default function App() {
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
       {checkoutOpen && <Checkout lines={cart} subtotal={subtotal} onClose={() => setCheckoutOpen(false)} onPlaced={() => setCart([])} />}
       {lookupOpen && <OrderLookup onClose={() => setLookupOpen(false)} />}
+      <Feedback />
     </div>
   );
 }
