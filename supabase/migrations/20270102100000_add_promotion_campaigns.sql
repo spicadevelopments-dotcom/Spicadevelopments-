@@ -18,7 +18,7 @@ grant select on table public.promotion_campaigns to anon, authenticated;
 grant insert, update, delete on table public.promotion_campaigns to authenticated;
 create policy "Visitors can read current promotion campaigns" on public.promotion_campaigns for select to anon, authenticated using (is_active and starts_at <= now() and ends_at > now());
 create policy "Store admins manage promotion campaigns" on public.promotion_campaigns for all to authenticated using ((select auth.jwt()->'app_metadata'->>'role') = 'admin') with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE OR REPLACE FUNCTION public.create_store_order(p_customer jsonb, p_items jsonb, p_discount_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_guest_token_hash text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.create_store_order(p_customer jsonb, p_items jsonb, p_discount_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_guest_token_hash text DEFAULT NULL::text, p_expected_amount integer DEFAULT NULL::integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -162,6 +162,9 @@ begin
     v_discount_amount := v_campaign_discount;
   end if;
   v_total := greatest(0, v_subtotal - v_discount_amount);
+  if p_expected_amount is null or p_expected_amount <> case when nullif(trim(coalesce(p_discount_code, '')), '') is null then v_total else v_subtotal end then
+    raise exception using errcode = 'P0001', message = 'Prices changed while you were shopping. Refresh your cart and review the updated total.';
+  end if;
   insert into public.orders (
     user_id, customer_name, customer_phone, customer_email,
     fulfillment_method, delivery_address, delivery_address_text,
@@ -219,5 +222,5 @@ begin
 end;
 $function$
 
-revoke all on function public.create_store_order(jsonb,jsonb,text,uuid,text) from public;
+revoke all on function public.create_store_order(jsonb,jsonb,text,uuid,text,integer) from public;
 grant execute on function public.create_store_order(jsonb,jsonb,text,uuid,text) to service_role;
